@@ -1,0 +1,1459 @@
+---
+title: "Encove: Architecture and Threat Model for End-to-End Encrypted Storage and Synchronization"
+abbrev: "Encove Architecture"
+category: info
+docname: draft-ochtman-encove-architecture-latest
+submissiontype: IETF
+number:
+date:
+v: 3
+keyword:
+ - end-to-end encryption
+ - synchronization
+ - storage
+ - MLS
+ - federation
+author:
+ -
+    fullname: Dirkjan Ochtman
+    organization: XavaMedia
+    email: dirkjan@ochtman.nl
+
+normative:
+  RFC9420:
+
+informative:
+  RFC3552:
+  RFC6973:
+  RFC7250:
+  RFC8446:
+  RFC8620:
+  RFC9000:
+  RFC9170:
+  RFC9180:
+  RFC9460:
+  RFC9750:
+  I-D.ietf-mls-pq-ciphersuites:
+  I-D.ietf-mimi-arch:
+  I-D.ietf-keytrans-architecture:
+  I-D.ietf-mls-virtual-clients:
+  I-D.robert-mls-slim:
+  ENCOVE-PROTOCOL:
+    title: "The Encove Protocol"
+    author:
+      - fullname: Dirkjan Ochtman
+    date: 2026
+    refcontent: Work in Progress
+  GIT:
+    title: "Git Internals: Git Objects"
+    author:
+      - fullname: Scott Chacon
+      - fullname: Ben Straub
+    date: 2014
+    refcontent: Pro Git, 2nd edition
+    target: https://git-scm.com/book/en/v2/Git-Internals-Git-Objects
+  KEYCOMMIT:
+    title: "How to Abuse and Fix Authenticated Encryption Without Key Commitment"
+    author:
+      - fullname: Ange Albertini
+      - fullname: Thai Duong
+      - fullname: Shay Gueron
+      - fullname: Stefan Kölbl
+      - fullname: Atul Luykx
+      - fullname: Sophie Schmieg
+    date: 2022
+    refcontent: 31st USENIX Security Symposium
+  KEYHIVE:
+    title: "Keyhive Lab Notebook"
+    author:
+      - org: Ink & Switch
+    date: 2025
+    target: https://www.inkandswitch.com/keyhive/notebook/
+  MLE:
+    title: "Message-Locked Encryption and Secure Deduplication"
+    author:
+      - fullname: Mihir Bellare
+      - fullname: Sriram Keelveedhi
+      - fullname: Thomas Ristenpart
+    date: 2013
+    refcontent: EUROCRYPT 2013
+  PADME:
+    title: "Reducing Metadata Leakage from Encrypted Files and Communication with PURBs"
+    author:
+      - fullname: Kirill Nikitin
+      - fullname: Ludovic Barman
+      - fullname: Wouter Lueks
+      - fullname: Matthew Underwood
+      - fullname: Jean-Pierre Hubaux
+      - fullname: Bryan Ford
+    date: 2019
+    seriesinfo:
+      DOI: 10.2478/popets-2019-0056
+    refcontent: Proceedings on Privacy Enhancing Technologies, 2019(4)
+  PQ-MLS:
+    title: "Post-quantum MLS"
+    author:
+      - fullname: Konrad Kohbrok
+      - fullname: Raphael Robert
+    date: 2026-12-10
+    refcontent: Phoenix R&D
+    target: https://blog.phoenixrd.com/post-quantum-mls/
+  SIGNAL-GROUPS:
+    title: "The Signal Private Group System and Anonymous Credentials Supporting Efficient Verifiable Encryption"
+    author:
+      - fullname: Melissa Chase
+      - fullname: Trevor Perrin
+      - fullname: Greg Zaverucha
+    date: 2020
+    seriesinfo:
+      DOI: 10.1145/3372297.3417887
+    refcontent: ACM Conference on Computer and Communications Security (CCS)
+  SPQR:
+    title: "Signal Protocol and Post-Quantum Ratchets"
+    author:
+      - org: Signal Messenger
+    date: 2025-10
+    target: https://signal.org/blog/spqr/
+  SUNDR:
+    title: "Secure Untrusted Data Repository (SUNDR)"
+    author:
+      - fullname: Jinyuan Li
+      - fullname: Maxwell Krohn
+      - fullname: David Mazières
+      - fullname: Dennis Shasha
+    date: 2004
+    refcontent: 6th USENIX Symposium on Operating Systems Design and Implementation (OSDI)
+
+--- abstract
+
+Encove is a set of protocols for storing and synchronizing end-to-end
+encrypted data across a person's devices, and between people and
+organizations. Data is organized in collections, each shared by a
+group of up to about a thousand people and stored as a git-like graph
+of encrypted, content-addressed revisions. Always-online gateways
+store, order, and relay this ciphertext on behalf of their users, and
+federate with each other, without access to the keys needed to read
+it. Group key agreement uses Messaging Layer Security (MLS), in which
+each account appears as a single virtual client operated by its
+devices.
+
+This document describes the Encove architecture, the roles of its
+components, the security goals it aims to achieve, and the threat
+model under which those goals are evaluated. The wire protocol is
+specified separately.
+
+--- middle
+
+# Introduction {#intro}
+
+Most personal and organizational data, such as mail, contacts,
+calendars, files, photos, and shared documents, is synchronized through
+services that hold it in plaintext. Those services can read, analyze,
+and disclose the data, and a breach of the service exposes it. Some
+products offer end-to-end encrypted synchronization, but each uses its
+own protocol, so users cannot choose a provider independently of their
+client software or move between providers.
+
+For messaging, the IETF has standardized end-to-end encrypted group key
+agreement in MLS {{RFC9420}} and is working on interoperability between
+messaging providers {{I-D.ietf-mimi-arch}}. Storage and synchronization
+have no comparable standard. Synchronized data differs from messages
+in three ways that shape the design:
+
+* It is long-lived. A message is usually read soon after it is sent; a
+  contact record or a file must stay readable for years, including by
+  devices that did not exist when it was written.
+
+* It is mutable and edited concurrently. Several devices change the
+  same records, often while offline, and their changes must converge.
+
+* It is large. A mailbox or photo library can hold millions of items
+  and many gigabytes, so transfers must be incremental and should
+  avoid duplication.
+
+Encove organizes data in collections, which are grouped into coves. A
+collection is shared by a small group of people, at most on the order
+of a thousand, and each device chooses which of its user's collections
+to synchronize. Each collection is one MLS group and stores its data
+as a graph of revisions, much like a git repository: every revision is
+an encrypted, signed snapshot that names the revisions it was derived
+from. An always-online gateway acts on behalf of each user: it stores
+data while devices are offline, relays it between devices, federates
+with other gateways, and bridges to existing protocols. Gateways hold
+ciphertext only.
+
+This document describes the architecture ({{overview}}), the
+cryptographic design at a high level ({{crypto}}), the security goals
+({{security-goals}}), the threat model ({{threat-model}}), and the
+metadata that remains visible to gateways ({{metadata}}). The Encove
+protocol {{ENCOVE-PROTOCOL}} specifies the wire format. Separate
+documents specify record schemas for applications such as mail.
+
+## Goals {#goals}
+
+The architecture aims for the following:
+
+Blind gateways:
+: Gateways never have access to content, including names, subjects,
+  and titles. They see only ciphertext and the metadata that storage
+  and synchronization inherently require ({{metadata}}).
+
+Verifiable from any source:
+: Data is authenticated end-to-end, so any gateway, cache, or peer
+  device can serve it without being trusted for integrity.
+
+One mechanism for every sharing shape:
+: The same mechanism serves one person's devices, a household, a
+  team, and an organization.
+
+Federation:
+: Users of different gateways share data without any gateway gaining
+  access to it.
+
+Efficient synchronization:
+: The cost of bringing a device up to date grows with the amount of
+  change, not with the size of the store, and a new device can start
+  from the current state without fetching its history.
+
+Selective synchronization:
+: Each device stores only the collections its user chooses for it.
+
+Post-quantum confidentiality:
+: All key agreement resists "harvest now, decrypt later" attacks from
+  the first version, with a defined path to post-quantum
+  authentication.
+
+Provider independence:
+: Users can move their account and data to another gateway.
+
+## Non-Goals {#non-goals}
+
+The following are out of scope:
+
+* Hiding communication patterns, such as who shares data with whom and
+  when, from the user's own gateway. Metadata-private techniques such
+  as mix networks or private information retrieval are not used.
+
+* Replacing existing protocols on the wire. Interoperability with them
+  happens through bridges at the edges ({{bridges}}).
+
+* Server-side processing of content, such as search, filtering, or
+  merging. This happens on devices or, for data arriving through a
+  bridge, before encryption.
+
+* Protecting a device that is currently compromised, beyond the
+  post-compromise security that MLS provides.
+
+
+# Conventions and Definitions {#definitions}
+
+{::boilerplate bcp14-tagged}
+
+This document uses the MLS terms client, group, epoch, group context,
+Proposal, Commit, external Commit, Welcome, GroupInfo, KeyPackage,
+PublicMessage, and PrivateMessage as defined in {{RFC9420}}, and the
+terms virtual client, emulator client, and emulation group as defined
+in {{I-D.ietf-mls-virtual-clients}}. In this document, devices are the
+emulator clients, each account's virtual client represents it in
+collections, and the account collection is its emulation group.
+
+Account:
+: A user's identity at a gateway, addressed as `local@domain`. An
+  account has an identity key and a signed list of devices.
+
+Device:
+: One installation of client software. A device holds private keys
+  that never leave it. It is a member of its account collection's MLS
+  group, and operates its account's virtual client in the collections
+  it synchronizes.
+
+Gateway:
+: A server that stores ciphertext and relays messages for the devices
+  of its accounts, and communicates with other gateways on their
+  behalf. A gateway holds no keys that decrypt content.
+
+Cove:
+: A set of collections under common administration, hosted by one
+  home gateway. A cove typically belongs to a household, a team, or an
+  organization; a person on their own has a cove of one.
+
+Collection:
+: The unit of access, encryption, and history: one MLS group, the list
+  of accounts that can access it, and a graph of revisions. A
+  collection has at most on the order of a thousand member accounts.
+
+Account collection:
+: A collection shared only among the devices of one account, holding
+  the account's private keys and its list of accessible collections.
+  Its MLS group is the emulation group for the account's virtual
+  client. It is hosted by the account's gateway and is not part of any
+  cove.
+
+Virtual client:
+: The single MLS client that represents an account in the MLS group of
+  every collection the account belongs to. The account's devices
+  operate it jointly ({{virtual-clients}}).
+
+Home gateway:
+: The gateway that hosts a cove. It orders the MLS handshake messages
+  of the cove's collections and holds the authoritative copy of their
+  objects.
+
+Follower gateway:
+: Any other gateway serving an account that is a member of the cove.
+
+Object:
+: An immutable encrypted byte string, identified by the hash of its
+  ciphertext. Every object is a blob, a tree, or a revision.
+
+Blob:
+: An object holding record content, or one chunk of it.
+
+Tree:
+: An object that maps names to other objects, together with the keys
+  needed to decrypt them.
+
+Revision:
+: A signed object that records a complete state of a collection as a
+  root tree, and names the revisions it was derived from as its
+  parents. Revisions play the role of commits in git; this document
+  avoids that term because Commit has a different meaning in MLS.
+
+Head:
+: A revision that is not a parent of any other revision. After
+  concurrent changes a collection has several heads, until a device
+  merges them.
+
+Record:
+: An application-level item, such as a mail message, a contact, or a
+  file, stored in trees and blobs.
+
+Schema:
+: A specification of record types and their merge rules for one
+  application.
+
+Inbox:
+: A per-account queue for items sealed to the account by senders that
+  share no collection with it, and for data arriving through a bridge.
+
+Bridge:
+: A gateway component that translates between Encove and an existing
+  protocol.
+
+
+# Architecture Overview {#overview}
+
+## Entities {#entities}
+
+{{fig-entities}} shows the main entities. Each device connects to
+exactly one gateway: the one serving its account. Gateways connect to
+each other on behalf of their devices. Devices can also connect to
+each other directly ({{direct}}).
+
+~~~
++-----------+  +-----------+              +-----------+
+| Device A1 |  | Device A2 |              | Device B1 |
++-----+-----+  +-----+-----+              +-----+-----+
+      |              |                          |
+      +------+-------+                          |
+             |                                  |
+     +-------+-------+                  +-------+-------+
+     |   Gateway A   +------------------+   Gateway B   |
+     |  example.org  |                  |  example.net  |
+     +-------+-------+                  +---------------+
+             |
+          Bridge
+             |
+    existing protocol
+~~~
+{: #fig-entities title="Devices, Gateways, and a Bridge"}
+
+In the terms of the MLS architecture {{RFC9750}}, gateways jointly
+provide the Delivery Service: they store and distribute KeyPackages,
+GroupInfo, and handshake messages, and they order Commits. They also
+provide a storage service, which the MLS architecture leaves to the
+application. The Authentication Service consists of account identity
+keys, which certify each account's devices and its virtual client,
+with bindings made verifiable through key transparency ({{identity}}).
+
+## Coves and Collections {#hierarchy}
+
+Encove data is organized in three levels ({{tab-levels}}): coves
+contain collections, and collections contain records.
+
+| Level | Unit of | Scale |
+|---|---|---|
+| Cove | Administration, hosting, quotas | One person to an organization; any number of collections |
+| Collection | Access, encryption, history | One account to about a thousand |
+| Record | Application data | One item, such as a message or a file |
+{: #tab-levels title="Levels of Organization"}
+
+A cove gathers the collections of a group of people under one
+administration: a household, a team, or an organization. Each cove is
+hosted by one home gateway. Its administrators admit accounts as
+members, including accounts on other gateways, and decide who may
+create collections. Cove membership determines who can be given access
+to collections and who uses the cove's resources, but does not by
+itself grant access to any collection.
+
+A collection belongs to exactly one cove and is the unit of access,
+encryption, and history. Its access list names the member accounts
+that can read it and those that can write to it, all of which must be
+members of the cove. A cove can contain any number of collections, so
+it can grow to the size of an organization while each collection stays
+the size of a group that shares data directly. {{rationale-hierarchy}}
+explains this choice.
+
+Each account can access some of the collections in each cove it
+belongs to, and each of its devices chooses which of those to
+synchronize. The account's list of accessible collections, its private
+keys, and its devices' choices are kept in its account collection,
+which all its devices synchronize. {{fig-hierarchy}} shows an example.
+
+~~~
++--------------------------------------------------------+
+| Cove "household", home gateway example.org             |
+|                                                        |
+|  +----------------+  +----------------+  +-----------+ |
+|  | Photos         |  | Alice's mail   |  | Groceries | |
+|  | alice, bob     |  | alice          |  | alice,    | |
+|  |                |  |                |  | bob, dana | |
+|  +----------------+  +----------------+  +-----------+ |
++--------------------------------------------------------+
+
+Account alice@example.org
+  laptop synchronizes:  Photos, Alice's mail, Groceries
+  phone synchronizes:   Alice's mail, Groceries
+  both synchronize:     the account collection
+~~~
+{: #fig-hierarchy title="A Cove With Three Collections, and One Account's Devices"}
+
+## Access and Selective Synchronization {#access}
+
+A collection's access list assigns each member account one of three
+roles:
+
+Reader:
+: Can read the collection.
+
+Writer:
+: Can also write revisions.
+
+Administrator:
+: Can also change the access list.
+
+Collections are sized for groups of people who share data directly. A
+collection has at most on the order of a thousand member accounts, the
+size of the largest group chats in current messengers. Because each
+account is one virtual client, the collection's MLS group has one leaf
+per account, however many devices each account has. Distribution to
+larger audiences, such as the followers of a public feed, is an open
+issue ({{open-issues}}).
+
+The access list and the MLS group therefore name the same accounts
+({{groups}}). When an account is added to a collection, its virtual
+client receives a Welcome, and the account records the collection in
+its account collection. Each of its devices then chooses whether to
+synchronize the collection. A device processes handshake messages and
+fetches revisions only for the collections it synchronizes
+({{virtual-clients}}), so a new device can start with a few
+collections and add others later.
+
+## Revisions {#data-model}
+
+Each collection stores its data as a graph of revisions, like a git
+repository {{GIT}} ({{fig-revisions}}). A revision records a complete
+state of the collection as a tree of objects, and names its parent
+revisions. Trees map names to other objects; blobs hold record
+content. Every object, revisions included, is encrypted and named by
+the hash of its ciphertext, and each tree or revision carries the keys
+of the objects it references ({{objects}}).
+
+~~~
+Revision graph (arrows point to parents):
+
+  R1 <--- R2 <--- R4 <---+
+  ^                      +--- R6   head; merges R4 and R5
+  +------ R3 <--- R5 <---+
+
+State recorded by revision R6 (arrows point to children):
+
+  R6 ---> root tree ---+---> tree ---+---> blob
+                       |             +---> blob
+                       +---> tree -------> blob
+~~~
+{: #fig-revisions title="A Revision Graph and the State One Revision Records"}
+
+This structure has several consequences:
+
+* Revisions share structure. A change rewrites only the trees on the
+  path from the changed records to the root, and every unchanged object
+  is shared with earlier revisions.
+
+* A new device fetches the state recorded by the current heads, not
+  the history that led to it. Earlier revisions can be fetched later,
+  or not at all.
+
+* Synchronization works by comparing heads. Each object lists the
+  hashes of the objects it references in a cleartext header, so a
+  gateway can work out which objects a device is missing and send them
+  in one exchange, as a git server does. A device can leave out large
+  blobs and fetch them when needed.
+
+* Writes never conflict at the gateway. A gateway accepts any revision
+  from a writer whose referenced objects it holds, so concurrent writes
+  produce several heads. A device that sees several heads merges them
+  in its next revision, which names all of them as parents. Merges
+  follow the rules of each schema, typically conflict-free replicated
+  data types, and do not depend on the order in which changes arrived.
+
+* History is tamper-evident. The hash of a revision covers its parents
+  and its root tree, so a valid signature on a revision authenticates
+  both the state it records and all history before it.
+
+* Large data is split into chunks at content-defined boundaries, so an
+  edit to a large file transfers only the chunks that changed.
+
+* Gateways reclaim storage without reading it. A collection's
+  retention policy sets how long revisions are kept; gateways drop
+  older revisions, keep the state that the remaining revisions record,
+  and reclaim objects that none of them reaches.
+
+Trees are structured so that their shape depends only on the records
+they contain, not on the order of the changes that produced them. Two
+devices that reach the same state therefore produce the same trees,
+which keeps merges cheap and deduplication effective.
+
+{{rationale-revisions}} explains why Encove uses a revision graph, and
+why gateways accept concurrent heads rather than serializing writes.
+
+## Layers {#layers}
+
+The protocol is organized in five layers ({{fig-layers}}). Gateways
+terminate the transport and session layers, sequence group messages,
+and store data; schemas exist only on devices.
+
+~~~
++--------------------------------------------+
+| Schemas: mail, contacts, calendar, files   |  devices only
++--------------------------------------------+
+| Store: revisions, trees, blobs, inbox      |  stored and
++--------------------------------------------+  ordered by
+| Group: MLS handshake messages              |  gateways
++--------------------------------------------+
+| Session: device authentication             |  terminated
++--------------------------------------------+  at each hop
+| Transport: QUIC with TLS 1.3               |
++--------------------------------------------+
+~~~
+{: #fig-layers title="Protocol Layers"}
+
+The transport is QUIC {{RFC9000}} with TLS 1.3 {{RFC8446}}, using a
+hybrid post-quantum key exchange. Gateways authenticate with WebPKI
+certificates for their domain. Devices authenticate to their own
+gateway with their device keys, bound to the TLS connection.
+
+## Gateways and Federation {#federation}
+
+A gateway stores data for the collections its devices synchronize,
+relays handshake messages and revisions, serves objects, and holds
+inbox items until a device claims them. Mobile platforms stop idle
+connections, so a gateway can send a wake-up through a platform push
+service; the wake-up carries no cove, collection, or account
+information.
+
+Every cove has exactly one home gateway, which hosts all of the cove's
+collections. For each collection, the home gateway accepts the first
+valid Commit for each epoch and rejects others, and holds the
+authoritative copy of the collection's objects. This follows the hub
+model of the MIMI architecture {{I-D.ietf-mimi-arch}}, in which one
+hub server controls each room and follower servers interact only with
+the hub.
+
+Devices never talk to remote gateways. For a collection in a cove
+hosted elsewhere, the device's gateway follows the home gateway on the
+device's behalf: it subscribes to new heads, caches objects, and
+relays the device's revisions and handshake messages. Remote gateways
+therefore see the user's gateway, never the user's devices.
+
+{{fig-federation}} shows a collection shared between two accounts on
+different gateways.
+
+~~~
++-----------+  +-----------+    +-----------+  +-----------+
+| Alice's   |  | Alice's   |    | Bob's     |  | Bob's     |
+| laptop    |  | phone     |    | laptop    |  | phone     |
++-----+-----+  +-----+-----+    +-----+-----+  +-----+-----+
+      |              |                |              |
+      +------+-------+                +------+-------+
+             |                               |
+     +-------+---------+           +---------+-------+
+     | Alice's gateway |  follows  |  Bob's gateway  |
+     | home of cove    +-----------+  follower       |
+     +-----------------+           +-----------------+
+~~~
+{: #fig-federation title="A Collection Shared Across Two Gateways"}
+
+Gateways for a domain are discovered through DNS service binding
+(SVCB) records {{RFC9460}}. Gateway-to-gateway sessions use the same
+protocol as device-to-gateway sessions, with WebPKI certificates on
+both sides.
+
+## Direct Device Connections {#direct}
+
+Two devices that synchronize the same collection can connect directly,
+on a local network or across network address translators using address
+candidates exchanged through their gateways. Both ends authenticate
+with raw public keys {{RFC7250}} and serve each other only data from
+collections they share. Devices of the same account use their device
+keys; devices of different accounts use their accounts' virtual client
+keys, so that neither learns which of the other's devices it is
+talking to.
+
+Because revisions are signed and objects are content-addressed, data
+received from a peer is as trustworthy as data received from a
+gateway. Direct connections reduce latency and gateway bandwidth; the
+order of Commits still comes from the home gateway.
+
+## Inbox and Sealed Delivery {#inbox}
+
+Some data reaches an account from outside any collection it shares
+with the sender: invitations to collections, data from users who share
+no collection with the account, and data arriving through a bridge.
+Such items are sealed with HPKE {{RFC9180}} to the account's ingest key
+and placed in the account's inbox. The ingest key is published
+alongside the account's identity key.
+
+The private ingest key is kept in the account collection, so any of
+the account's devices can open the inbox. A device that opens an item
+files it into the appropriate collection and acknowledges it, after
+which the gateway deletes it. The ingest key is replaced whenever a
+device is removed from the account.
+
+## Bridges {#bridges}
+
+A bridge connects Encove to an existing protocol, so that Encove users
+can exchange data with users of that protocol. This document does not
+specify any particular bridge.
+
+Data that arrives through a bridge is plaintext to the receiving
+gateway. The gateway performs any processing that requires plaintext,
+such as authenticating the sender or filtering unwanted content, seals
+the result to the recipient account's ingest key, places it in the
+inbox, and discards the plaintext. Ingress is the last point at which
+any server can process the content.
+
+Data sent to a recipient outside Encove leaves through a bridge in
+plaintext. Between Encove users, the sending device seals data itself,
+so no gateway sees it in plaintext.
+
+For bridged data, Encove therefore protects stored data but not data
+in transit through the gateway, and users trust their gateway to
+discard plaintext after ingress ({{trust-assumptions}}).
+
+
+# Cryptographic Design {#crypto}
+
+This section gives an overview of the cryptographic design. The Encove
+protocol {{ENCOVE-PROTOCOL}} specifies it in detail.
+
+## Identity and Authentication {#identity}
+
+Each account has an identity key, which signs the account's device
+list and certifies its virtual client's signature key. Each device has
+its own signature key, which its MLS credential in the account
+collection binds to the account; in other collections, the account
+appears only as its virtual client. Private identity, device, and
+virtual client keys are held only by the account's devices, never by a
+gateway.
+
+A device that wants to add another account to a collection fetches
+that account's identity key and a KeyPackage for its virtual client
+through its own gateway. Either gateway on that path could substitute
+keys. Key transparency
+{{I-D.ietf-keytrans-architecture}} makes such substitution detectable:
+each account's devices monitor the transparency log for changes to
+their own identity key and device list. Out-of-band comparison of key
+fingerprints remains available as a backstop.
+
+## Group Key Agreement {#groups}
+
+Each collection is one MLS group, with one leaf per member account:
+its virtual client ({{virtual-clients}}). An administrator adds an
+account with a Commit and a Welcome, using a KeyPackage that the
+account's devices publish through its gateway. An account whose
+devices no longer hold the group's state rejoins with an external
+Commit, using a GroupInfo that members publish through the home
+gateway, and removes its earlier leaf in the same Commit. Members and
+gateways accept a Commit only if every leaf belongs to an account on
+the access list.
+
+Removing an account from the access list removes its leaf and moves
+the group to a new epoch with fresh secrets. Devices joining or
+leaving an account do not change the membership of its collections
+({{virtual-clients}}).
+
+The access list is carried in an extension of the MLS group context,
+so all members agree on it, and changing it is a Commit like any
+other. Members and gateways accept such a Commit only from an
+administrator.
+
+Commits are sent as PublicMessage, so gateways can validate them,
+choose the first valid Commit of each epoch, and enforce access to
+stored objects. This exposes each collection's access list to the
+gateways involved, but not which devices act for each account
+({{metadata}}). {{rationale-public}} explains this choice.
+
+Encove uses MLS for key agreement and membership only. Collection data
+is not sent as MLS application messages; it is stored as objects,
+encrypted under keys derived from MLS, as described below.
+
+## Virtual Clients {#virtual-clients}
+
+Each account appears in collections as one virtual client
+{{I-D.ietf-mls-virtual-clients}}, which its devices operate jointly.
+The account collection's MLS group is the emulation group: devices
+derive the virtual client's secrets from it, so any device of the
+account can act as the virtual client. Other members, and gateways
+other than the account's own, see one leaf per account; they cannot
+tell which device acted, or how many devices the account has.
+
+The virtual clients draft expects every emulator client to process
+every group. Encove instead lets a device process the handshake
+messages of only the collections it synchronizes, so that a phone does
+not track every collection its user can access. A device that starts
+synchronizing a collection obtains the virtual client's current state
+for it from another device of the account through the account
+collection, as the draft describes for new emulator clients. If no
+device of the account holds that state, the device rejoins the
+collection with an external Commit ({{groups}}).
+
+Adding a device to an account is a Commit in the account collection
+only. Removing one takes more work: the remaining devices remove it
+from the account collection, update the virtual client's leaf in every
+collection the account belongs to (rejoining those whose state no
+remaining device holds), and replace the KeyPackages the account has
+published. Until those updates are complete, the removed device can
+still read new data in the collections not yet updated
+({{security-considerations}}).
+
+The account's gateway hosts the account collection, so it validates
+changes to an account's devices against its signed device list, just
+as home gateways validate changes to a collection's membership against
+its access list.
+
+## Large MLS Objects {#slim}
+
+Post-quantum cipher suites make MLS key material large: in a group of
+a thousand members, a key update grows from about 1.5&nbsp;kB with
+traditional algorithms to about 31.6&nbsp;kB with post-quantum
+confidentiality and authentication {{PQ-MLS}}. Collections therefore
+use SlimMLS {{I-D.robert-mls-slim}}, which replaces public keys,
+credentials, HPKE ciphertexts, and many signatures in MLS structures
+with typed hash references, and saves one signature in Commits that do
+not change the sender's signature key.
+
+Encove's gateways are well placed to resolve these references. They
+already track each collection's ratchet tree, because Commits are sent
+as PublicMessage, and they already store content-addressed objects. A
+gateway stores the large MLS objects of each collection alongside its
+other objects, and sends each device only what it lacks: the HPKE
+ciphertext addressed to it in a Commit, and the public keys it needs
+in order to encrypt. A device that joins needs only the public keys it
+is likely to encrypt to; references to the others are enough to
+confirm agreement on the group's state. Devices check every object
+against its reference before using it.
+
+For a device catching up on one key update from every member of a
+thousand-member group, SlimMLS reduces the download from about
+31.6&nbsp;MB to about 5.1&nbsp;MB {{PQ-MLS}}.
+
+## Storage Keys and History {#history}
+
+In each epoch, devices derive a storage key from the MLS exporter. A
+revision is encrypted under the storage key of the epoch in which it
+was written, and its cleartext header names that epoch. Trees and
+blobs are encrypted under their own keys, which their parent objects
+carry ({{objects}}). Decrypting the newest revision therefore gives
+access to the current state of the collection, subject to the history
+policy.
+
+A history policy set per collection decides what new members can read:
+
+Full history:
+: When the collection moves to a new epoch, the next revision carries
+  the previous epoch's storage key, wrapped under the new one, so the
+  current storage key unlocks every earlier revision. New members can
+  read the current state and all retained revisions. This suits a
+  shared archive or mailbox.
+
+History from joining:
+: Storage keys of earlier epochs are not passed on, and the keys for
+  records are wrapped under the storage key of the epoch in which they
+  were written, so a new member can read only records written after it
+  joined. This suits chat.
+
+Stored data has no forward secrecy against current members:
+compromising a current member's keys exposes all history that member
+can access. This is inherent to synchronized storage, where every new
+device must be able to read old data. MLS still provides
+post-compromise security for data written after a compromised device
+is removed or updates its keys.
+
+## Object Keys and Deduplication {#objects}
+
+Every tree and blob is encrypted under its own key, which the tree or
+revision that references it carries. Changing membership therefore
+never requires re-encrypting objects: a new member reaches every
+object key through the revisions it can decrypt.
+
+Object keys are derived from a per-collection deduplication secret and
+the hash of the plaintext, a keyed form of message-locked encryption
+{{MLE}}. Identical content within one collection produces the same
+object and is stored once; identical content in different collections
+produces unrelated objects. The deduplication secret is replaced when
+a member is removed, so a removed member cannot recognize content added
+later.
+
+Each object key encrypts exactly one plaintext. The authenticated
+encryption algorithm used for objects MUST be key-committing
+{{KEYCOMMIT}}, so that a malicious member cannot construct one
+ciphertext that decrypts to different content under different keys.
+
+Objects are padded to a small set of sizes before encryption, for
+example using the Padme scheme {{PADME}}, so that their sizes reveal
+only a few bits of information about their content.
+
+Each object has a cleartext header with its type and the hashes of the
+objects it references. Gateways use these headers to work out what to
+send and what to reclaim. They reveal the shape of the graph, but no
+names or keys ({{metadata}}).
+
+## Authenticity of Revisions {#signatures}
+
+Each revision is signed by the virtual client of the account that
+wrote it, and names that account. Devices accept a revision only if
+the account had the writer role in the epoch the revision names.
+Gateways perform the same check before storing a revision, to keep
+non-writers from consuming storage, but devices do not rely on it: a
+reader cannot write, even with the help of a malicious gateway. Other
+accounts cannot tell which device wrote a revision.
+
+Object hashes chain from each revision through its trees to its
+blobs, and through its parents to all earlier revisions. Verifying a
+revision's signature therefore authenticates everything it references.
+
+## Post-Quantum Security {#pq}
+
+Encove protects confidentiality against a future quantum computer from
+the start:
+
+* The transport uses a hybrid key exchange combining X25519 and
+  ML-KEM-768.
+
+* Collections use an MLS cipher suite with a hybrid ML-KEM key
+  encapsulation mechanism {{I-D.ietf-mls-pq-ciphersuites}}. That
+  document notes that suites combining a post-quantum KEM with a
+  traditional signature algorithm provide post-quantum
+  confidentiality, but not full post-quantum security.
+
+* Sealed delivery uses HPKE with a hybrid post-quantum KEM.
+
+* Virtual clients and SlimMLS keep the resulting MLS groups and
+  messages small enough for collections of a thousand accounts
+  ({{virtual-clients}}, {{slim}}).
+
+* Symmetric keys and hashes are 256 bits.
+
+Authentication initially relies on traditional signatures. An attacker
+with a quantum computer could then impersonate devices, but could not
+decrypt data recorded earlier. Signal deployed post-quantum protection
+in the same order {{SPQR}}. Post-quantum signatures such as ML-DSA can
+be introduced through new MLS cipher suites; because every revision is
+signed and these signatures are large, ways to amortize them are under
+consideration ({{open-issues}}).
+
+## Algorithm Agility {#agility}
+
+The MLS cipher suite is fixed per collection, and objects carry the
+identifiers of the algorithms used to protect them. Extension points
+are exercised from the first release with reserved values, to avoid
+the ossification described in {{RFC9170}}.
+
+
+# Security Goals {#security-goals}
+
+Encove aims to provide the following properties. {{threat-model}}
+describes the adversaries against which they are evaluated.
+
+Confidentiality:
+: Record content, including names, subjects, titles, and the structure
+  of records, is readable only by member devices of the collection,
+  subject to its history policy ({{history}}).
+
+Integrity and authenticity:
+: Every revision is attributable to an account with the writer role,
+  and any modification of a revision or of an object it references is
+  detected, regardless of which party served it.
+
+Access control:
+: Only accounts on a collection's access list can be members of its
+  MLS group, only revisions from writers are accepted, and only
+  administrators can change the access list. Member devices enforce
+  these rules themselves, so they hold against a malicious gateway.
+
+Membership agreement:
+: All members agree on the access list and the membership of a
+  collection in each epoch, as provided by MLS. Members can verify
+  that each leaf belongs to the account it claims, and each account's
+  devices agree on which devices operate its virtual client.
+
+Post-compromise security:
+: After a compromised device is removed from its account, and the
+  account has updated its leaf in a collection, the attacker cannot
+  read data written to that collection afterwards or write data as
+  the account. The same holds after a device that is no longer
+  compromised updates its keys in the account collection and the
+  account's leaf in that collection.
+
+Fork and rollback detection:
+: Each device remembers the heads it has seen. A gateway cannot show a
+  device an earlier state without detection, because the heads the
+  device remembers must be ancestors of any state it is shown. A
+  gateway can withhold revisions from some devices, but once one of
+  those devices receives a revision that descends from a withheld one,
+  the gateway must supply the withheld revision or be detected.
+  Devices that exchange revisions, directly or through another
+  gateway, therefore detect a fork. This is fork consistency in the
+  sense of {{SUNDR}}.
+
+Bounded metadata:
+: Gateways learn only the metadata listed in {{metadata}}.
+
+Encove does not aim to provide forward secrecy for stored data against
+current members ({{history}}), or availability against the user's own
+gateway: a gateway can always refuse service. Moving to another gateway
+is the remedy for the latter.
+
+
+# Threat Model {#threat-model}
+
+## Adversaries {#adversaries}
+
+Network attacker:
+: Controls the network between all parties: it can observe, drop,
+  delay, replay, and inject packets. It cannot break the cryptographic
+  algorithms. It learns which devices and gateways communicate, when,
+  and how much.
+
+Honest-but-curious gateway:
+: Follows the protocol but records everything it sees. It learns the
+  metadata in {{metadata}}, and nothing about content.
+
+Malicious gateway:
+: Deviates from the protocol arbitrarily. This includes the user's own
+  gateway, the home gateway of a cove, and any follower gateway, as
+  well as an attacker who has compromised one of them or obtained a
+  certificate for its domain. Its capabilities are discussed in
+  {{malicious-gateway}}.
+
+Cove administrator:
+: Admits accounts to a cove and sets its policy. Unless it is also a
+  member of a collection, it can neither read that collection nor
+  grant access to it.
+
+Malicious member:
+: An account on a collection's access list, or one of its devices. It
+  can read everything the history policy allows. With the writer role,
+  it can write revisions, including ones that remove or corrupt the
+  current state; earlier revisions remain available for the retention
+  period. With the administrator role, it can grant access to other
+  accounts. It may try to deceive or attack other members.
+
+Removed member:
+: A former member of a collection. It keeps all keys and data it
+  obtained while it was a member, and may collude with a gateway.
+
+Compromised device:
+: An attacker who has obtained the state of a member device,
+  temporarily or persistently. While the compromise lasts, it has
+  every capability of that device. Because devices jointly operate
+  their account's virtual client, this includes acting as the account
+  in every collection the account belongs to.
+
+External sender:
+: Anyone who can send items to an account's inbox, either through
+  sealed delivery or through a bridge. It may send unwanted or
+  malicious content.
+
+Future quantum adversary:
+: Records traffic and stored ciphertext today, in order to break
+  traditional public-key cryptography once a cryptographically
+  relevant quantum computer exists.
+
+## Malicious Gateways {#malicious-gateway}
+
+A malicious gateway can:
+
+* deny service, delay or drop messages, withhold the MLS objects a
+  device needs to process a message, or delete stored data;
+
+* withhold revisions from some devices, showing different devices
+  different states of a collection;
+
+* decide which of several concurrent Commits takes effect, or refuse
+  all of them, including a Commit that removes a compromised account
+  or updates an account's leaf after one of its devices was removed;
+
+* admit accounts to a cove it hosts, which grants them no access to
+  any collection;
+
+* substitute identity keys or device lists when other accounts look
+  them up; and
+
+* observe the metadata in {{metadata}}.
+
+A malicious gateway cannot:
+
+* read revisions, trees, blobs, or inbox items, or derive any key that
+  protects them;
+
+* create, modify, or reorder revisions or other objects without
+  detection;
+
+* add an account to an access list or a leaf to an MLS group, since
+  that requires a Commit from an administrator or an external Commit
+  from an account on the list;
+
+* add a device to an account's signed device list;
+
+* show a device an earlier state than one it has seen without
+  detection; or
+
+* hide a fork from devices that exchange revisions with each other.
+
+Key substitution is detected through key transparency ({{identity}}).
+Withholding, forks, and rollbacks are detected as described under fork
+and rollback detection in {{security-goals}}. A gateway that refuses
+Commits blocks membership changes; devices detect this when their
+Commit is not accepted, and the remedy is to move the cove to another
+home gateway ({{open-issues}}).
+
+## Summary {#threat-summary}
+
+{{tab-threats}} summarizes what each adversary can learn and do.
+
+| Adversary | Can | Cannot |
+|---|---|---|
+| Network attacker | Observe traffic volume and timing; deny service | Read or modify any protocol data |
+| Honest-but-curious gateway | Learn metadata ({{metadata}}) | Learn content |
+| Malicious gateway | Deny service; delete data; withhold revisions; block Commits; substitute keys | Read or forge data; grant access; roll back or fork undetected; hide key substitution |
+| Cove administrator | Admit accounts; set cove policy | Read or grant access to collections it is not a member of |
+| Malicious member | Read what the history policy allows; write revisions as a writer; grant access as an administrator | Forge other members' revisions; erase history within the retention period; give members different plaintexts for one object |
+| Removed member | Keep data it already had | Read data written after removal; recognize new deduplicated content |
+| Compromised device | Act as its account in every collection while compromised | Read data written after its removal and the account's leaf updates |
+| External sender | Fill the inbox; send malicious content | Read anything in the account |
+| Future quantum adversary | Impersonate devices, until post-quantum signatures are used | Decrypt recorded traffic or stored data |
+{: #tab-threats title="Adversary Capabilities"}
+
+## Trust Assumptions {#trust-assumptions}
+
+The security goals rely on the following assumptions:
+
+* The client software on member devices is not malicious. Encove
+  cannot protect data from the software that decrypts it.
+
+* For data arriving through a bridge, the receiving gateway discards
+  the plaintext after sealing it. Users cannot verify this.
+
+* The cryptographic algorithms in use are secure, and the hybrid
+  constructions remain secure if either of their components is.
+
+* Users or their devices verify identity keys, either through key
+  transparency or out of band.
+
+## Out of Scope {#out-of-scope}
+
+The following threats are not addressed:
+
+* Traffic analysis by a global passive adversary.
+
+* Attacks on a device while it is compromised, beyond the recovery
+  that post-compromise security provides.
+
+* Coercion of users to unlock their devices.
+
+* Side-channel attacks on implementations.
+
+* Denial of service by a user's own gateway, beyond the ability to
+  move to another gateway.
+
+
+# Metadata Visible to Gateways {#metadata}
+
+{{tab-metadata}} lists what gateways can observe.
+
+| Data | Visible to gateways | Reason |
+|---|---|---|
+| Record content, files, message bodies | No | Encrypted under keys only devices hold |
+| Names of collections and records; subjects; titles | No | Inside encrypted trees |
+| Members of each cove | Home gateway | Needed to enforce cove policy |
+| Access list of each collection, with roles | Home gateway and gateways of members | Needed to enforce access and validate Commits |
+| An account's devices, and which collections each synchronizes | The account's own gateway | It serves those devices; others see one virtual client per account |
+| Account that signed each revision | Yes | Needed to enforce write access |
+| Shape of the revision graph and of trees | Yes | Needed for synchronization and reclamation |
+| Number, timing, type, and padded size of objects | Yes | Inherent to storing and synchronizing data |
+| Repeated content within one collection | Yes | Deduplication; no linkage across collections |
+| Data arriving through a bridge | Briefly, at ingress | The bridged protocol delivers plaintext |
+| Device IP addresses | Own gateway only | Remote gateways see only the user's gateway |
+{: #tab-metadata title="Metadata Visible to Gateways"}
+
+Platform push services additionally learn when a gateway wakes a
+device, but not why.
+
+
+# Operational Considerations {#operational}
+
+Cove administration:
+: Coves are the natural unit for quotas, accounting, and
+  administration. A household or a small team can share a cove on a
+  hosted gateway; an organization can run its own gateway for its
+  cove.
+
+Abuse handling:
+: Gateways cannot inspect content after ingress. Abuse controls rely
+  on quotas, rate limits, sender authentication at bridge ingress, and
+  account-level reputation.
+
+Storage accounting:
+: Quotas are measured in padded sizes, and include the large MLS
+  objects that gateways store for each collection ({{slim}}). Gateways
+  reclaim objects that no retained revision reaches, using the
+  references in object headers.
+
+Virtual client KeyPackages:
+: An account's gateway stores KeyPackages for the account's virtual
+  client, and deletes outstanding ones when a device is removed from
+  the account.
+
+Backups and restores:
+: Backups contain only ciphertext. Restoring a backup can roll a
+  collection back to an earlier state, which devices detect as a
+  rollback. Devices then send the gateway the revisions and objects it
+  no longer holds, using the same exchange as for new revisions.
+
+Key transparency:
+: Each gateway operates, or delegates operation of, a transparency log
+  for its accounts' keys. Deployment choices are still open
+  ({{open-issues}}).
+
+Migration:
+: An account can move to another gateway by publishing new discovery
+  records and transferring its ciphertext. Moving a cove to another
+  home gateway requires coordination with the gateways of its members
+  ({{open-issues}}).
+
+Self-hosting:
+: Running a gateway requires a domain, a WebPKI certificate for it,
+  and DNS records for discovery, comparable to running a web server.
+
+
+# Security Considerations {#security-considerations}
+
+This entire document is about security; {{security-goals}} and
+{{threat-model}} describe the goals and the threat model, in the
+spirit of {{RFC3552}}. This section collects residual risks.
+
+Stored data has no forward secrecy against current members. History
+from joining, and retention limits, reduce the amount of data exposed
+by a single compromised device.
+
+A writer can replace a collection's state with arbitrary content.
+Earlier revisions remain available for the retention period, so
+clients can show what changed and restore an earlier state.
+
+Losing every device of an account loses its identity key and all data
+encrypted to it. Any recovery mechanism, such as an escrowed key, is an
+attractive target and needs its own analysis ({{open-issues}}).
+
+A gateway that refuses a Commit removing a compromised account, or
+updating an account's leaf after one of its devices was removed,
+prevents post-compromise recovery for that collection. Clients SHOULD
+warn users when such a Commit is not accepted within a reasonable
+time.
+
+An account's devices trust each other fully: any one of them can act
+as the account's virtual client in every collection the account
+belongs to. Removing a device is not atomic. Until the remaining
+devices have updated the account's leaf in a collection, the removed
+device can still read data written to it.
+
+Forward secrecy for a collection is bounded by the slowest device that
+synchronizes it. Devices that skip a collection's handshake messages
+hold none of its epoch secrets, so they do not hold back its forward
+secrecy.
+
+With SlimMLS, MLS structures bind large objects through hash
+references, so the binding is only as strong as the hash function's
+collision resistance. A gateway that withholds the objects a device
+needs has the same effect as dropping the message, which a malicious
+gateway can do anyway.
+
+A device that has been offline may be shown an outdated state of a
+collection. Devices keep the heads they last saw, and treat any state
+that does not descend from them as a rollback.
+
+Deduplication reveals to gateways when the same content is stored
+twice within one collection. Collections where this matters can
+disable deduplication at the cost of storage.
+
+A removed member that colludes with a gateway can tell which of the
+objects it knew are still referenced, and therefore which records
+changed after its removal, but not how they changed.
+
+Content written by other members, and content arriving through
+bridges, is untrusted input to the parsers on every device.
+
+Compromise of a gateway, including through a misissued certificate
+for its domain, gives an attacker the capabilities of a malicious
+gateway ({{malicious-gateway}}) but no access to content.
+
+
+# Privacy Considerations
+
+Following {{RFC6973}}, the main privacy risks are surveillance and
+correlation through metadata:
+
+* Gateways that host or follow a cove learn which accounts belong to
+  it and which collections each can access. Across many coves, this
+  reveals part of a user's social graph to the gateways involved.
+
+* Revisions and Commits name accounts, not devices. Other members, and
+  gateways other than the account's own, cannot tell which device
+  acted or how many devices an account has.
+
+* An account's own gateway learns which of its devices synchronize
+  which collections, such as which collections a user keeps on a
+  phone.
+
+* Direct device connections reveal device IP addresses to the peer
+  device. Implementations should let users restrict direct connections,
+  for example to their own devices.
+
+* Depending on its design, a key transparency log may reveal which
+  accounts exist.
+
+Encove reduces exposure by encrypting all names inside trees, padding
+object sizes, sending push wake-ups without identifiers, and keeping
+devices out of contact with remote gateways.
+
+
+# IANA Considerations
+
+This document has no IANA actions.
+
+
+--- back
+
+# Design Rationale {#rationale}
+
+## Coves and Collections {#rationale-hierarchy}
+
+Access and encryption are per collection, not per cove, because the
+cost of MLS operations and the exposure from a compromised member both
+grow with the size of a group. Most data is shared among a few people:
+a household's photos, a project team's files, a group chat. Keeping
+each MLS group to the people who share one collection bounds those
+costs, while a cove can still grow to an organization with many
+collections. Removing someone from one collection does not rekey the
+others.
+
+Coves belong to groups of people, such as a household or a team,
+rather than to individual accounts. Shared collections then belong to
+the group rather than to the member who created them, so they survive
+any one member leaving, and the group has one place for
+administration, hosting, and quotas. With a cove per account instead,
+a team's shared collections would live in one member's cove and depend
+on that member's account. A person who shares nothing has a cove of
+one, so the simplest case costs nothing extra.
+
+## Virtual Clients {#rationale-virtual-clients}
+
+With one leaf per device, a collection's MLS group grows with the
+number of devices of all its members, and every device added to or
+removed from an account is a Commit in each of its collections, which
+other members see. With one virtual client per account, a group is as
+large as its access list, device changes stay within the account
+collection, and other members see only that the account updated its
+leaf. With post-quantum key material, smaller groups also make joining
+and catching up much cheaper.
+
+The costs are that an account's devices trust each other fully, that
+removing a device requires an update in every collection, and that
+Encove departs from the virtual clients draft by letting devices skip
+collections they do not synchronize. Without that departure, a phone
+would process handshake messages for every collection its user can
+access, including large archives it never stores.
+
+## Membership Visible to Gateways {#rationale-public}
+
+RFC 9420 recommends sending handshake messages as PrivateMessage unless
+the Delivery Service needs to examine them. Encove's gateways do: they
+choose the first valid Commit of each epoch, check that access lists
+name only members of the cove and that every leaf belongs to an
+account on the list, enforce access to stored objects, and accept
+external Commits, which MLS sends as PublicMessage in any case. Encove
+therefore sends Commits as PublicMessage, with credentials that name
+accounts. An account's own gateway checks its devices in the same way
+in the account collection.
+
+Hiding membership from gateways would also hide less than it appears
+to, because a gateway learns the memberships of the accounts it serves
+from their traffic. Three alternatives were considered. Sending
+Commits as PrivateMessage would give up the checks above.
+Per-collection pseudonyms would keep checks on signatures and roles,
+but gateways could no longer check that access lists name only cove
+members, or that a leaf belongs to the account it claims. The
+Signal Private Group System {{SIGNAL-GROUPS}}, in which the server
+stores encrypted membership entries and members prove in zero
+knowledge that they match one, would also require PrivateMessage
+Commits, and its anonymous credentials are not post-quantum.
+
+## Revision Graph {#rationale-revisions}
+
+Encove stores each collection as a graph of snapshots, as git does,
+rather than as one append-only log of changes per device. Snapshots let
+a new device start from the current state without replaying or
+compacting history. Comparing heads tells two parties what differs.
+The hash graph provides integrity, history, and merging through one
+mechanism.
+
+Gateways accept concurrent heads instead of serializing updates, as a
+git server does with a compare-and-swap on a branch. With up to a
+thousand writers, serialized updates would make writers retry under
+contention, which is costly on mobile networks. The price is that
+devices merge, and merge revisions add to the history. Whether some
+collections should have serialized updates is an open issue
+({{open-issues}}).
+
+The main cost of the graph is metadata: gateways see its shape in order
+to synchronize and reclaim objects ({{metadata}}).
+
+## MLS for Key Agreement Only {#rationale-mls}
+
+Sending collection data as MLS application messages would tie its
+readability to the epoch in which it was sent, while synchronized data
+must remain readable by future devices. Encove uses MLS for membership
+and key agreement, and derives longer-lived storage keys from it.
+
+## One Home Gateway per Cove {#rationale-home}
+
+Ordering Commits requires a single authority per group or a consensus
+protocol between gateways. A single home gateway per cove, as in MIMI,
+is simpler and keeps a cove's collections together; its cost is that
+the home gateway can block membership changes.
+
+
+# Relationship to Other Work {#related}
+
+MLS and MIMI:
+: Encove uses MLS {{RFC9420}} with two extensions that keep
+  post-quantum groups small, virtual clients
+  {{I-D.ietf-mls-virtual-clients}} and SlimMLS {{I-D.robert-mls-slim}},
+  and borrows the hub model of MIMI {{I-D.ietf-mimi-arch}} for
+  ordering. It adds a storage layer and keys that outlive epochs.
+
+Git:
+: Encove's data model follows git's object model {{GIT}}: blobs, trees,
+  and commits (here, revisions), named by their hashes. Unlike in git,
+  every object is encrypted, references between objects carry
+  decryption keys, and servers see only the list of references in each
+  object's cleartext header.
+
+JMAP:
+: JMAP {{RFC8620}} defines data models for mail, contacts, and
+  calendars that Encove schemas may reuse. JMAP itself assumes a server
+  with access to plaintext.
+
+Keyhive and Beelay:
+: Ink & Switch's Keyhive project {{KEYHIVE}} provides access control
+  and synchronization for end-to-end encrypted local-first documents,
+  and is the closest prior work. Encove differs in using MLS and in
+  relying on federated always-online gateways.
+
+Signal:
+: Signal's phased introduction of post-quantum key agreement, first
+  for session setup and later for the ratchet {{SPQR}}, informs the
+  post-quantum plan in {{pq}}.
+
+
+# Open Issues {#open-issues}
+
+Reference metadata:
+: Cleartext references in object headers let gateways work out what to
+  send and reclaim storage, but reveal the shape of trees and history.
+  Without them, devices would traverse the graph themselves, at the
+  cost of a round trip per level, and gateways would need leases
+  renewed by clients to reclaim storage.
+
+Serialized updates:
+: Whether home gateways should serialize updates for some collections,
+  as a git server does, giving a linear history at the cost of retries
+  under concurrent writes.
+
+History defaults:
+: Which history policy shared mailboxes and other shared collections
+  should use by default.
+
+Cove directory:
+: Whether a cove needs shared encrypted state beyond the access lists
+  of its collections, such as a directory of collections that members
+  can browse, and how that scales to an organization larger than a
+  collection.
+
+Organizational access:
+: Whether a cove can require an administrator or escrow device in each
+  of its collections, as organizations may need for retention and when
+  members leave.
+
+Large audiences:
+: How to distribute data to audiences larger than a collection, such as
+  the followers of a public feed.
+
+Home migration:
+: How a cove moves to a new home gateway without coordinated downtime
+  for its members.
+
+Key transparency deployment:
+: Whether each gateway runs its own log or several share one, and what
+  clients verify by default.
+
+Account recovery:
+: Whether to support recovery codes, social recovery, or an escrowed
+  key, and with what security properties.
+
+Selective emulation:
+: The virtual clients draft expects every emulator client to process
+  every group. Encove lets devices skip collections they do not
+  synchronize, and obtain a collection's state from another device when
+  they start ({{virtual-clients}}). This needs specification and
+  analysis.
+
+Maturity of MLS extensions:
+: Virtual clients is a working group draft; SlimMLS is an individual
+  draft that has not yet been formally analyzed. Encove depends on
+  both.
+
+Post-quantum signatures:
+: Whether to amortize ML-DSA signatures, which take several kilobytes
+  each, for example by signing batches of revisions.
+
+Record encoding:
+: Whether schemas use deterministic CBOR, TLS presentation language,
+  or the JSON data models of JMAP.
+
+
+# Acknowledgments
+{:numbered="false"}
+
+TODO acknowledge.
