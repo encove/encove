@@ -26,7 +26,6 @@ informative:
   RFC3552:
   RFC6973:
   RFC7250:
-  RFC8446:
   RFC8620:
   RFC9000:
   RFC9170:
@@ -78,19 +77,6 @@ informative:
       - fullname: Thomas Ristenpart
     date: 2013
     refcontent: EUROCRYPT 2013
-  PADME:
-    title: "Reducing Metadata Leakage from Encrypted Files and Communication with PURBs"
-    author:
-      - fullname: Kirill Nikitin
-      - fullname: Ludovic Barman
-      - fullname: Wouter Lueks
-      - fullname: Matthew Underwood
-      - fullname: Jean-Pierre Hubaux
-      - fullname: Bryan Ford
-    date: 2019
-    seriesinfo:
-      DOI: 10.2478/popets-2019-0056
-    refcontent: Proceedings on Privacy Enhancing Technologies, 2019(4)
   PQ-MLS:
     title: "Post-quantum MLS"
     author:
@@ -608,15 +594,15 @@ and store data; schemas exist only on devices.
 +--------------------------------------------+
 | Session: device authentication             |  terminated
 +--------------------------------------------+  at each hop
-| Transport: QUIC with TLS 1.3               |
+| Transport: QUIC                            |
 +--------------------------------------------+
 ~~~
 {: #fig-layers title="Protocol Layers"}
 
-The transport is QUIC {{RFC9000}} with TLS 1.3 {{RFC8446}}, using a
-hybrid post-quantum key exchange. Gateways authenticate with WebPKI
-certificates for their domain. Devices authenticate to their own
-gateway with their device keys, bound to the TLS connection.
+The transport is QUIC {{RFC9000}}, using a hybrid post-quantum key
+exchange. Gateways authenticate with WebPKI certificates for their
+domain. Devices authenticate to their own gateway with their device
+keys, bound to the transport connection.
 
 ## Gateways and Federation {#federation}
 
@@ -926,9 +912,8 @@ encryption algorithm used for objects MUST be key-committing
 {{KEYCOMMIT}}, so that a malicious member cannot construct one
 ciphertext that decrypts to different content under different keys.
 
-Objects are padded to a small set of sizes before encryption, for
-example using the Padme scheme {{PADME}}, so that their sizes reveal
-only a few bits of information about their content.
+Objects are padded to a small set of sizes before encryption, so that
+their sizes reveal only a few bits of information about their content.
 
 Each object has a cleartext header with its type and the hashes of the
 objects it references. Gateways use these headers to work out what to
@@ -954,10 +939,9 @@ revision's signature therefore authenticates everything it references.
 Encove protects confidentiality against a future quantum computer from
 the start:
 
-* The transport uses a hybrid key exchange combining X25519 and
-  ML-KEM-768.
+* The transport uses a hybrid post-quantum key exchange.
 
-* Collections use an MLS cipher suite with a hybrid ML-KEM key
+* Collections use an MLS cipher suite with a hybrid post-quantum key
   encapsulation mechanism {{I-D.ietf-mls-pq-ciphersuites}}. That
   document notes that suites combining a post-quantum KEM with a
   traditional signature algorithm provide post-quantum
@@ -974,9 +958,9 @@ the start:
 Authentication initially relies on traditional signatures. An attacker
 with a quantum computer could then impersonate devices, but could not
 decrypt data recorded earlier. Signal deployed post-quantum protection
-in the same order {{SPQR}}. Post-quantum signatures such as ML-DSA can
-be introduced through new MLS cipher suites; because every revision is
-signed and these signatures are large, ways to amortize them are under
+in the same order {{SPQR}}. Post-quantum signatures can be introduced
+through new MLS cipher suites; because every revision is signed and
+these signatures are large, ways to amortize them are under
 consideration ({{open-issues}}).
 
 ## Algorithm Agility {#agility}
@@ -1577,8 +1561,8 @@ Maturity of MLS extensions:
   and SlimMLS has not been specified or analyzed.
 
 Post-quantum signatures:
-: Whether to amortize ML-DSA signatures, which take several kilobytes
-  each, for example by signing batches of revisions.
+: Whether to amortize post-quantum signatures, which take several
+  kilobytes each, for example by signing batches of revisions.
 
 Record encoding:
 : Whether schemas use deterministic CBOR, TLS presentation language,
