@@ -394,8 +394,14 @@ administration: a household, a team, or an organization. Each cove is
 hosted by one home gateway. Its administrators admit accounts as
 members, including accounts on other gateways, and decide who may
 create collections. Cove membership determines who can be given access
-to collections and who uses the cove's resources, but does not by
-itself grant access to any collection.
+to collections, which collections an account can join without an
+invitation ({{access}}), and who uses the cove's resources.
+
+The cove's membership list, including who its administrators are, is
+signed by a cove administrator at each change, starting from the
+account that created the cove. Each version names the one it replaces,
+so devices can verify the list and treat an earlier version as a
+rollback, as they do for revisions ({{security-goals}}).
 
 A collection belongs to exactly one cove and is the unit of access,
 encryption, and history. Its access list names the member accounts
@@ -714,7 +720,8 @@ Commit, using a GroupInfo that members publish through the home
 gateway, and removes its earlier leaf in the same Commit. A member of
 the cove joins a collection open to the cove the same way, adding
 itself to the access list. Members and gateways accept a Commit only
-if every leaf belongs to an account on the access list.
+if every leaf belongs to an account on the access list, and every
+account on the access list is a member of the cove ({{hierarchy}}).
 
 Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
@@ -1000,7 +1007,8 @@ Malicious gateway:
 Cove administrator:
 : Admits accounts to a cove and sets its policy. Unless it is also a
   member of a collection, it can neither read that collection nor
-  grant access to it.
+  grant access to it, except that it can admit an account of its own
+  to the cove and join collections open to the whole cove.
 
 Malicious member:
 : An account on a collection's access list, or one of its devices. It
@@ -1048,9 +1056,6 @@ A malicious gateway can:
 * in a collection with linear history, decide which of several
   concurrent revisions is accepted, or reject all of them;
 
-* admit accounts to a cove it hosts, which grants them access only to
-  collections open to the whole cove;
-
 * substitute identity keys or device lists when other accounts look
   them up; and
 
@@ -1069,7 +1074,8 @@ A malicious gateway cannot:
   from an account on the list or, for a collection open to the cove,
   from a member of the cove;
 
-* add a device to an account's signed device list;
+* add a device to an account's signed device list, or an account to
+  a cove's signed membership list;
 
 * show a device an earlier state than one it has seen without
   detection; or
@@ -1092,7 +1098,7 @@ home gateway ({{open-issues}}).
 | Network attacker | Observe traffic volume and timing; deny service | Read or modify any protocol data |
 | Honest-but-curious gateway | Learn metadata ({{metadata}}) | Learn content |
 | Malicious gateway | Deny service; delete data; withhold revisions; block Commits; substitute keys | Read or forge data; grant access; roll back or fork undetected; hide key substitution |
-| Cove administrator | Admit accounts; set cove policy | Read or grant access to collections it is not a member of |
+| Cove administrator | Admit accounts; set cove policy; join collections open to the cove | Read or grant access to other collections it is not a member of |
 | Malicious member | Read what the history policy allows; write revisions as a writer; grant access as an administrator | Forge other members' revisions; erase history within the retention period; give members different plaintexts for one object |
 | Removed member | Keep data it already had | Read data written after removal; recognize new deduplicated content |
 | Compromised device | Act as its account in every collection while compromised | Read data written after its removal and the account's leaf updates |
@@ -1337,10 +1343,11 @@ because it must reach every member of the cove, which can be more
 accounts than a collection holds. The cost is that listed names and
 descriptions are visible to gateways, so listing is opt-in and most
 collections stay unlisted. Opening a collection to the whole cove has
-a related cost: since the home gateway admits accounts to the cove,
-a malicious home gateway can admit an account of its own and join
-such a collection ({{malicious-gateway}}). Collections open to the
-cove therefore suit data that is not sensitive within the cove.
+a related cost: the collection is exposed to every member of the cove,
+including members admitted later, so it suits data that is not
+sensitive within the cove. Cove membership is signed by cove
+administrators so that a home gateway cannot admit an account of its
+own and join such collections ({{malicious-gateway}}).
 
 ## Virtual Clients {#rationale-virtual-clients}
 
