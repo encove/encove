@@ -747,10 +747,29 @@ gateway.
 A device that wants to add another account to a collection fetches
 that account's identity key and a KeyPackage for its virtual client
 through its own gateway. Either gateway on that path could substitute
-keys. Key transparency
-{{I-D.ietf-keytrans-architecture}} makes such substitution detectable:
-each account's devices monitor the transparency log for changes to
-their own identity key and device list. Out-of-band comparison of key
+keys. Key transparency {{I-D.ietf-keytrans-architecture}} makes such
+substitution detectable.
+
+Each gateway operates a transparency log for the identity keys and
+device lists of its accounts, or delegates its operation, so that
+hosted providers can share one log. A log can also have third-party
+auditors that co-sign its tree heads. By default, devices:
+
+* verify an inclusion proof for every identity key and device list
+  they fetch;
+
+* monitor the log for changes to their own account's identity key and
+  device list;
+
+* check that each tree head they see is consistent with the ones they
+  saw before; and
+
+* exchange the tree heads they have seen with other members of the
+  collections they share, inside the encrypted collection data.
+
+The last check means that a gateway showing different views of its log
+to different accounts is detected as soon as those accounts share a
+collection, without relying on auditors. Out-of-band comparison of key
 fingerprints remains available as a backstop.
 
 ## Group Key Agreement {#groups}
@@ -1238,8 +1257,7 @@ Backups and restores:
 
 Key transparency:
 : Each gateway operates, or delegates operation of, a transparency log
-  for its accounts' keys. Deployment choices are still open
-  ({{open-issues}}).
+  for its accounts' keys ({{identity}}).
 
 Migration:
 : An account can move to another gateway by publishing new discovery
@@ -1537,10 +1555,6 @@ Signal:
 
 
 # Open Issues {#open-issues}
-
-Key transparency deployment:
-: Whether each gateway runs its own log or several share one, and what
-  clients verify by default.
 
 Account recovery:
 : Whether to support recovery codes, social recovery, or an escrowed
