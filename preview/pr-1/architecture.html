@@ -1388,22 +1388,25 @@ specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
                 <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-virtual-clients" class="internal xref">Virtual Clients</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.4">
-                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-large-mls-objects" class="internal xref">Large MLS Objects</a></p>
+                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-account-recovery" class="internal xref">Account Recovery</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.5">
-                <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-storage-keys-and-history" class="internal xref">Storage Keys and History</a></p>
+                <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-large-mls-objects" class="internal xref">Large MLS Objects</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.6">
-                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-object-keys-and-deduplicati" class="internal xref">Object Keys and Deduplication</a></p>
+                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-storage-keys-and-history" class="internal xref">Storage Keys and History</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.7">
-                <p id="section-toc.1-1.4.2.7.1"><a href="#section-4.7" class="auto internal xref">4.7</a>.  <a href="#name-authenticity-of-revisions" class="internal xref">Authenticity of Revisions</a></p>
+                <p id="section-toc.1-1.4.2.7.1"><a href="#section-4.7" class="auto internal xref">4.7</a>.  <a href="#name-object-keys-and-deduplicati" class="internal xref">Object Keys and Deduplication</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.8">
-                <p id="section-toc.1-1.4.2.8.1"><a href="#section-4.8" class="auto internal xref">4.8</a>.  <a href="#name-post-quantum-security" class="internal xref">Post-Quantum Security</a></p>
+                <p id="section-toc.1-1.4.2.8.1"><a href="#section-4.8" class="auto internal xref">4.8</a>.  <a href="#name-authenticity-of-revisions" class="internal xref">Authenticity of Revisions</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.9">
-                <p id="section-toc.1-1.4.2.9.1"><a href="#section-4.9" class="auto internal xref">4.9</a>.  <a href="#name-algorithm-agility" class="internal xref">Algorithm Agility</a></p>
+                <p id="section-toc.1-1.4.2.9.1"><a href="#section-4.9" class="auto internal xref">4.9</a>.  <a href="#name-post-quantum-security" class="internal xref">Post-Quantum Security</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.10">
+                <p id="section-toc.1-1.4.2.10.1"><a href="#section-4.10" class="auto internal xref">4.10</a>. <a href="#name-algorithm-agility" class="internal xref">Algorithm Agility</a></p>
 </li>
             </ul>
 </li>
@@ -2009,7 +2012,7 @@ state of the collection as a tree of objects, and names its parent
 revisions. Trees map names to other objects; blobs hold record
 content. Every object, revisions included, is encrypted and named by
 the hash of its ciphertext, and each tree or revision carries the keys
-of the objects it references (<a href="#objects" class="auto internal xref">Section 4.6</a>).<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+of the objects it references (<a href="#objects" class="auto internal xref">Section 4.7</a>).<a href="#section-3.4-1" class="pilcrow">¶</a></p>
 <span id="name-a-revision-graph-and-the-st"></span><div id="fig-revisions">
 <figure id="figure-3">
           <div class="alignLeft art-text artwork" id="section-3.4-2.1">
@@ -2344,7 +2347,7 @@ the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
 (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-2" class="pilcrow">¶</a></p>
 <p id="section-4.2-3">The access list, together with the collection's update mode
-(<a href="#data-model" class="auto internal xref">Section 3.4</a>) and history policy (<a href="#history" class="auto internal xref">Section 4.5</a>), is carried in an
+(<a href="#data-model" class="auto internal xref">Section 3.4</a>) and history policy (<a href="#history" class="auto internal xref">Section 4.6</a>), is carried in an
 extension of the MLS group context, so all members agree on them, and
 changing them is a Commit like any other. Members and gateways accept such a Commit only from an
 administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
@@ -2393,20 +2396,66 @@ as home gateways validate changes to a collection's membership against
 its access list.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="slim">
+<div id="recovery">
 <section id="section-4.4">
-        <h3 id="name-large-mls-objects">
-<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-large-mls-objects" class="section-name selfRef">Large MLS Objects</a>
+        <h3 id="name-account-recovery">
+<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-account-recovery" class="section-name selfRef">Account Recovery</a>
         </h3>
-<p id="section-4.4-1">Post-quantum cipher suites make MLS key material large: in a group of
+<p id="section-4.4-1">An account recovers from losing its devices through recovery devices:
+entries in its signed device list whose keys are normally kept offline.
+Recovering means bringing one online. Because it is on the device list,
+it can rejoin the account collection with an external Commit, and the
+account collection holds the account's identity key and the keys and
+state of all its collections, so the account keeps its identity and
+its data. Account collections therefore use full history (<a href="#history" class="auto internal xref">Section 4.6</a>),
+so that a recovery device can read keys written after it was enrolled.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.4-2">A recovery device can take several forms:<a href="#section-4.4-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.4-3">
+          <dt id="section-4.4-3.1">Recovery code:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-3.2">
+            <p id="section-4.4-3.2.1">A key derived from a high-entropy code that the user stores
+offline, for example on paper or in a password manager. Clients
+should offer one when an account is created.<a href="#section-4.4-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.4-3.3">Social recovery:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-3.4">
+            <p id="section-4.4-3.4.1">A key split among contacts of the user, a threshold of whom must
+cooperate to reconstruct it.<a href="#section-4.4-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.4-3.5">Organizational recovery:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-3.6">
+            <p id="section-4.4-3.6.1">A key held by a cove's organizational account (<a href="#access" class="auto internal xref">Section 3.3</a>). A cove's
+policy can require it of every member account, and the cove's
+administrators then admit, and keep, only accounts whose device list
+includes it.<a href="#section-4.4-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-4.4-4">Clients present every recovery device to the user explicitly: who
+holds it, and that it can act as the account. A recovery device is
+enrolled only with the user's confirmation on an existing device, and
+a cove that requires organizational recovery says so before the user
+joins it. Since device lists are in the transparency log (<a href="#identity" class="auto internal xref">Section 4.1</a>),
+a recovery device added without the user's knowledge is detected like
+any other new device.<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="slim">
+<section id="section-4.5">
+        <h3 id="name-large-mls-objects">
+<a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-large-mls-objects" class="section-name selfRef">Large MLS Objects</a>
+        </h3>
+<p id="section-4.5-1">Post-quantum cipher suites make MLS key material large: in a group of
 a thousand members, a key update grows from about 1.5 kB with
 traditional algorithms to about 31.6 kB with post-quantum
 confidentiality and authentication <span>[<a href="#PQ-MLS" class="cite xref">PQ-MLS</a>]</span>. Collections therefore
 use SlimMLS <span>[<a href="#I-D.robert-mls-slim" class="cite xref">I-D.robert-mls-slim</a>]</span>, which replaces public keys,
 credentials, HPKE ciphertexts, and many signatures in MLS structures
 with typed hash references, and saves one signature in Commits that do
-not change the sender's signature key.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
-<p id="section-4.4-2">Encove's gateways are well placed to resolve these references. They
+not change the sender's signature key.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
+<p id="section-4.5-2">Encove's gateways are well placed to resolve these references. They
 already track each collection's ratchet tree, because Commits are sent
 as PublicMessage, and they already store content-addressed objects. A
 gateway stores the large MLS objects of each collection alongside its
@@ -2415,45 +2464,45 @@ ciphertext addressed to it in a Commit, and the public keys it needs
 in order to encrypt. A device that joins needs only the public keys it
 is likely to encrypt to; references to the others are enough to
 confirm agreement on the group's state. Devices check every object
-against its reference before using it.<a href="#section-4.4-2" class="pilcrow">¶</a></p>
-<p id="section-4.4-3">For a device catching up on one key update from every member of a
+against its reference before using it.<a href="#section-4.5-2" class="pilcrow">¶</a></p>
+<p id="section-4.5-3">For a device catching up on one key update from every member of a
 thousand-member group, SlimMLS reduces the download from about
-31.6 MB to about 5.1 MB <span>[<a href="#PQ-MLS" class="cite xref">PQ-MLS</a>]</span>.<a href="#section-4.4-3" class="pilcrow">¶</a></p>
+31.6 MB to about 5.1 MB <span>[<a href="#PQ-MLS" class="cite xref">PQ-MLS</a>]</span>.<a href="#section-4.5-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="history">
-<section id="section-4.5">
+<section id="section-4.6">
         <h3 id="name-storage-keys-and-history">
-<a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-storage-keys-and-history" class="section-name selfRef">Storage Keys and History</a>
+<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-storage-keys-and-history" class="section-name selfRef">Storage Keys and History</a>
         </h3>
-<p id="section-4.5-1">In each epoch, devices derive a storage key from the MLS exporter. A
+<p id="section-4.6-1">In each epoch, devices derive a storage key from the MLS exporter. A
 revision is encrypted under the storage key of the epoch in which it
 was written, and its cleartext header names that epoch. Trees and
 blobs are encrypted under their own keys, which their parent objects
-carry (<a href="#objects" class="auto internal xref">Section 4.6</a>). Decrypting the newest revision therefore gives
+carry (<a href="#objects" class="auto internal xref">Section 4.7</a>). Decrypting the newest revision therefore gives
 access to the current state of the collection, subject to the history
-policy.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
-<p id="section-4.5-2">A history policy set per collection decides what new members can read:<a href="#section-4.5-2" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-4.5-3">
-          <dt id="section-4.5-3.1">Full history:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.5-3.2">
-            <p id="section-4.5-3.2.1">When the collection moves to a new epoch, the next revision carries
+policy.<a href="#section-4.6-1" class="pilcrow">¶</a></p>
+<p id="section-4.6-2">A history policy set per collection decides what new members can read:<a href="#section-4.6-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.6-3">
+          <dt id="section-4.6-3.1">Full history:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.6-3.2">
+            <p id="section-4.6-3.2.1">When the collection moves to a new epoch, the next revision carries
 the previous epoch's storage key, wrapped under the new one, so the
 current storage key unlocks every earlier revision. New members can
 read the current state and all retained revisions. This suits a
-shared archive or mailbox.<a href="#section-4.5-3.2.1" class="pilcrow">¶</a></p>
+shared archive or mailbox.<a href="#section-4.6-3.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-4.5-3.3">History from joining:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.5-3.4">
-            <p id="section-4.5-3.4.1">Storage keys of earlier epochs are not passed on, and the keys for
+<dt id="section-4.6-3.3">History from joining:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.6-3.4">
+            <p id="section-4.6-3.4.1">Storage keys of earlier epochs are not passed on, and the keys for
 records are wrapped under the storage key of the epoch in which they
 were written, so a new member can read only records written after it
-joined. This suits chat.<a href="#section-4.5-3.4.1" class="pilcrow">¶</a></p>
+joined. This suits chat.<a href="#section-4.6-3.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-4.5-4">Each schema names a default history policy; where it does not, the
+<p id="section-4.6-4">Each schema names a default history policy; where it does not, the
 default is history from joining, which exposes less to a member added
 in error or through a compromised administrator. Administrators can
 choose either policy when they create a collection, and change it
@@ -2462,108 +2511,108 @@ Switching to full history makes earlier records readable to new
 members only as far as the administrator making the switch can read
 them, since it works by wrapping the earlier storage keys that
 administrator holds under the current one. Switching to history from
-joining affects only members added after the switch.<a href="#section-4.5-4" class="pilcrow">¶</a></p>
-<p id="section-4.5-5">Stored data has no forward secrecy against current members:
+joining affects only members added after the switch.<a href="#section-4.6-4" class="pilcrow">¶</a></p>
+<p id="section-4.6-5">Stored data has no forward secrecy against current members:
 compromising a current member's keys exposes all history that member
 can access. This is inherent to synchronized storage, where every new
 device must be able to read old data. MLS still provides
 post-compromise security for data written after a compromised device
-is removed or updates its keys.<a href="#section-4.5-5" class="pilcrow">¶</a></p>
+is removed or updates its keys.<a href="#section-4.6-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="objects">
-<section id="section-4.6">
+<section id="section-4.7">
         <h3 id="name-object-keys-and-deduplicati">
-<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-object-keys-and-deduplicati" class="section-name selfRef">Object Keys and Deduplication</a>
+<a href="#section-4.7" class="section-number selfRef">4.7. </a><a href="#name-object-keys-and-deduplicati" class="section-name selfRef">Object Keys and Deduplication</a>
         </h3>
-<p id="section-4.6-1">Every tree and blob is encrypted under its own key, which the tree or
+<p id="section-4.7-1">Every tree and blob is encrypted under its own key, which the tree or
 revision that references it carries. Changing membership therefore
 never requires re-encrypting objects: a new member reaches every
-object key through the revisions it can decrypt.<a href="#section-4.6-1" class="pilcrow">¶</a></p>
-<p id="section-4.6-2">Object keys are derived from a per-collection deduplication secret and
+object key through the revisions it can decrypt.<a href="#section-4.7-1" class="pilcrow">¶</a></p>
+<p id="section-4.7-2">Object keys are derived from a per-collection deduplication secret and
 the hash of the plaintext, a keyed form of message-locked encryption
 <span>[<a href="#MLE" class="cite xref">MLE</a>]</span>. Identical content within one collection produces the same
 object and is stored once; identical content in different collections
 produces unrelated objects. The deduplication secret is replaced when
 a member is removed, so a removed member cannot recognize content added
-later.<a href="#section-4.6-2" class="pilcrow">¶</a></p>
-<p id="section-4.6-3">Each object key encrypts exactly one plaintext. The authenticated
+later.<a href="#section-4.7-2" class="pilcrow">¶</a></p>
+<p id="section-4.7-3">Each object key encrypts exactly one plaintext. The authenticated
 encryption algorithm used for objects <span class="bcp14">MUST</span> be key-committing
 <span>[<a href="#KEYCOMMIT" class="cite xref">KEYCOMMIT</a>]</span>, so that a malicious member cannot construct one
-ciphertext that decrypts to different content under different keys.<a href="#section-4.6-3" class="pilcrow">¶</a></p>
-<p id="section-4.6-4">Objects are padded to a small set of sizes before encryption, so that
-their sizes reveal only a few bits of information about their content.<a href="#section-4.6-4" class="pilcrow">¶</a></p>
-<p id="section-4.6-5">Each object has a cleartext header with its type and the hashes of the
+ciphertext that decrypts to different content under different keys.<a href="#section-4.7-3" class="pilcrow">¶</a></p>
+<p id="section-4.7-4">Objects are padded to a small set of sizes before encryption, so that
+their sizes reveal only a few bits of information about their content.<a href="#section-4.7-4" class="pilcrow">¶</a></p>
+<p id="section-4.7-5">Each object has a cleartext header with its type and the hashes of the
 objects it references. Gateways use these headers to work out what to
 send and what to reclaim. They reveal the shape of the graph, but no
-names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-4.6-5" class="pilcrow">¶</a></p>
+names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-4.7-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="signatures">
-<section id="section-4.7">
+<section id="section-4.8">
         <h3 id="name-authenticity-of-revisions">
-<a href="#section-4.7" class="section-number selfRef">4.7. </a><a href="#name-authenticity-of-revisions" class="section-name selfRef">Authenticity of Revisions</a>
+<a href="#section-4.8" class="section-number selfRef">4.8. </a><a href="#name-authenticity-of-revisions" class="section-name selfRef">Authenticity of Revisions</a>
         </h3>
-<p id="section-4.7-1">Each revision is signed by the virtual client of the account that
+<p id="section-4.8-1">Each revision is signed by the virtual client of the account that
 wrote it, and names that account. Devices accept a revision only if
 the account had the writer role in the epoch the revision names.
 Gateways perform the same check before storing a revision, to keep
 non-writers from consuming storage, but devices do not rely on it: a
 reader cannot write, even with the help of a malicious gateway. Other
-accounts cannot tell which device wrote a revision.<a href="#section-4.7-1" class="pilcrow">¶</a></p>
-<p id="section-4.7-2">Object hashes chain from each revision through its trees to its
+accounts cannot tell which device wrote a revision.<a href="#section-4.8-1" class="pilcrow">¶</a></p>
+<p id="section-4.8-2">Object hashes chain from each revision through its trees to its
 blobs, and through its parents to all earlier revisions. Verifying a
-revision's signature therefore authenticates everything it references.<a href="#section-4.7-2" class="pilcrow">¶</a></p>
+revision's signature therefore authenticates everything it references.<a href="#section-4.8-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="pq">
-<section id="section-4.8">
+<section id="section-4.9">
         <h3 id="name-post-quantum-security">
-<a href="#section-4.8" class="section-number selfRef">4.8. </a><a href="#name-post-quantum-security" class="section-name selfRef">Post-Quantum Security</a>
+<a href="#section-4.9" class="section-number selfRef">4.9. </a><a href="#name-post-quantum-security" class="section-name selfRef">Post-Quantum Security</a>
         </h3>
-<p id="section-4.8-1">Encove protects confidentiality against a future quantum computer from
-the start:<a href="#section-4.8-1" class="pilcrow">¶</a></p>
+<p id="section-4.9-1">Encove protects confidentiality against a future quantum computer from
+the start:<a href="#section-4.9-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-4.8-2.1">
-            <p id="section-4.8-2.1.1">The transport uses a hybrid post-quantum key exchange.<a href="#section-4.8-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-4.9-2.1">
+            <p id="section-4.9-2.1.1">The transport uses a hybrid post-quantum key exchange.<a href="#section-4.9-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.8-2.2">
-            <p id="section-4.8-2.2.1">Collections use an MLS cipher suite with a hybrid post-quantum key
+          <li class="normal" id="section-4.9-2.2">
+            <p id="section-4.9-2.2.1">Collections use an MLS cipher suite with a hybrid post-quantum key
 encapsulation mechanism <span>[<a href="#I-D.ietf-mls-pq-ciphersuites" class="cite xref">I-D.ietf-mls-pq-ciphersuites</a>]</span>. That
 document notes that suites combining a post-quantum KEM with a
 traditional signature algorithm provide post-quantum
-confidentiality, but not full post-quantum security.<a href="#section-4.8-2.2.1" class="pilcrow">¶</a></p>
+confidentiality, but not full post-quantum security.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.8-2.3">
-            <p id="section-4.8-2.3.1">Sealed delivery uses HPKE with a hybrid post-quantum KEM.<a href="#section-4.8-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.9-2.3">
+            <p id="section-4.9-2.3.1">Sealed delivery uses HPKE with a hybrid post-quantum KEM.<a href="#section-4.9-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.8-2.4">
-            <p id="section-4.8-2.4.1">Virtual clients and SlimMLS keep the resulting MLS groups and
+          <li class="normal" id="section-4.9-2.4">
+            <p id="section-4.9-2.4.1">Virtual clients and SlimMLS keep the resulting MLS groups and
 messages small enough for collections of a thousand accounts
-(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, <a href="#slim" class="auto internal xref">Section 4.4</a>).<a href="#section-4.8-2.4.1" class="pilcrow">¶</a></p>
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, <a href="#slim" class="auto internal xref">Section 4.5</a>).<a href="#section-4.9-2.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.8-2.5">
-            <p id="section-4.8-2.5.1">Symmetric keys and hashes are 256 bits.<a href="#section-4.8-2.5.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.9-2.5">
+            <p id="section-4.9-2.5.1">Symmetric keys and hashes are 256 bits.<a href="#section-4.9-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.8-3">Authentication initially relies on traditional signatures. An attacker
+<p id="section-4.9-3">Authentication initially relies on traditional signatures. An attacker
 with a quantum computer could then impersonate devices, but could not
 decrypt data recorded earlier. Signal deployed post-quantum protection
 in the same order <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>. Post-quantum signatures can be introduced
 through new MLS cipher suites; because every revision is signed and
 these signatures are large, ways to amortize them are under
-consideration (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-4.8-3" class="pilcrow">¶</a></p>
+consideration (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-4.9-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="agility">
-<section id="section-4.9">
+<section id="section-4.10">
         <h3 id="name-algorithm-agility">
-<a href="#section-4.9" class="section-number selfRef">4.9. </a><a href="#name-algorithm-agility" class="section-name selfRef">Algorithm Agility</a>
+<a href="#section-4.10" class="section-number selfRef">4.10. </a><a href="#name-algorithm-agility" class="section-name selfRef">Algorithm Agility</a>
         </h3>
-<p id="section-4.9-1">The MLS cipher suite is fixed per collection, and objects carry the
+<p id="section-4.10-1">The MLS cipher suite is fixed per collection, and objects carry the
 identifiers of the algorithms used to protect them. Extension points
 are exercised from the first release with reserved values, to avoid
-the ossification described in <span>[<a href="#RFC9170" class="cite xref">RFC9170</a>]</span>.<a href="#section-4.9-1" class="pilcrow">¶</a></p>
+the ossification described in <span>[<a href="#RFC9170" class="cite xref">RFC9170</a>]</span>.<a href="#section-4.10-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2580,7 +2629,7 @@ describes the adversaries against which they are evaluated.<a href="#section-5-1
         <dd style="margin-left: 1.5em" id="section-5-2.2">
           <p id="section-5-2.2.1">Record content, including names, subjects, titles, and the structure
 of records, is readable only by member devices of the collection,
-subject to its history policy (<a href="#history" class="auto internal xref">Section 4.5</a>).<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+subject to its history policy (<a href="#history" class="auto internal xref">Section 4.6</a>).<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.3">Integrity and authenticity:</dt>
@@ -2636,7 +2685,7 @@ sense of <span>[<a href="#SUNDR" class="cite xref">SUNDR</a>]</span>.<a href="#s
       <dd class="break"></dd>
 </dl>
 <p id="section-5-3">Encove does not aim to provide forward secrecy for stored data against
-current members (<a href="#history" class="auto internal xref">Section 4.5</a>), or availability against the user's own
+current members (<a href="#history" class="auto internal xref">Section 4.6</a>), or availability against the user's own
 gateway: a gateway can always refuse service. Moving to another gateway
 is the remedy for the latter.<a href="#section-5-3" class="pilcrow">¶</a></p>
 </section>
@@ -3029,7 +3078,7 @@ account-level reputation.<a href="#section-8-1.4.1" class="pilcrow">¶</a></p>
 <dt id="section-8-1.5">Storage accounting:</dt>
         <dd style="margin-left: 1.5em" id="section-8-1.6">
           <p id="section-8-1.6.1">Quotas are measured in padded sizes, and include the large MLS
-objects that gateways store for each collection (<a href="#slim" class="auto internal xref">Section 4.4</a>). Gateways
+objects that gateways store for each collection (<a href="#slim" class="auto internal xref">Section 4.5</a>). Gateways
 reclaim objects that no retained revision reaches, using the
 references in object headers.<a href="#section-8-1.6.1" class="pilcrow">¶</a></p>
 </dd>
@@ -3087,13 +3136,16 @@ Earlier revisions remain available for the retention period, so
 clients can show what changed and restore an earlier state.<a href="#section-9-3" class="pilcrow">¶</a></p>
 <p id="section-9-4">An organizational account required by a cove's policy (<a href="#access" class="auto internal xref">Section 3.3</a>)
 can read every collection in the cove, so its compromise exposes all
-of them. Organizations should operate it on few, hardened devices.<a href="#section-9-4" class="pilcrow">¶</a></p>
+of them; where the cove also requires organizational recovery
+(<a href="#recovery" class="auto internal xref">Section 4.4</a>), it can act as any member account. Organizations should
+operate it on few, hardened devices.<a href="#section-9-4" class="pilcrow">¶</a></p>
 <p id="section-9-5">Partial members of a large collection (<a href="#access" class="auto internal xref">Section 3.3</a>) authenticate only
 part of its group state, and depend on full members to keep them up to
 date <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>.<a href="#section-9-5" class="pilcrow">¶</a></p>
-<p id="section-9-6">Losing every device of an account loses its identity key and all data
-encrypted to it. Any recovery mechanism, such as an escrowed key, is an
-attractive target and needs its own analysis (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-9-6" class="pilcrow">¶</a></p>
+<p id="section-9-6">Each recovery device can act as the account (<a href="#recovery" class="auto internal xref">Section 4.4</a>), so an
+account is only as safe as the weakest of its recovery devices. An
+account that loses all its devices and has no recovery device loses
+its identity key and all data that only it could read.<a href="#section-9-6" class="pilcrow">¶</a></p>
 <p id="section-9-7">A gateway that refuses a Commit removing a compromised account, or
 updating an account's leaf after one of its devices was removed,
 prevents post-compromise recovery for that collection. Clients <span class="bcp14">SHOULD</span>
@@ -3521,7 +3573,7 @@ relying on federated always-online gateways.<a href="#appendix-B-1.8.1" class="p
         <dd style="margin-left: 1.5em" id="appendix-B-1.10">
           <p id="appendix-B-1.10.1">Signal's phased introduction of post-quantum key agreement, first
 for session setup and later for the ratchet <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>, informs the
-post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a href="#appendix-B-1.10.1" class="pilcrow">¶</a></p>
+post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.9</a>.<a href="#appendix-B-1.10.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -3533,40 +3585,34 @@ post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Account recovery:</dt>
+        <dt id="appendix-C-1.1">Selective emulation:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Whether to support recovery codes, social recovery, or an escrowed
-key, and with what security properties.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.3">Selective emulation:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">The virtual clients draft expects every emulator client to process
+          <p id="appendix-C-1.2.1">The virtual clients draft expects every emulator client to process
 every group. Encove lets devices skip collections they do not
 synchronize, and obtain a collection's state from another device when
 they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+analysis.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Virtual clients is a working group draft; SlimMLS is an individual
+<dt id="appendix-C-1.3">Maturity of MLS extensions:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
+          <p id="appendix-C-1.4.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
 both, and on partial MLS for large collections, a working group draft
 that needs revision. How partial members combine with virtual clients
-and SlimMLS has not been specified or analyzed.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+and SlimMLS has not been specified or analyzed.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.7">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.5">Post-quantum signatures:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
+          <p id="appendix-C-1.6.1">Whether to amortize post-quantum signatures, which take several
+kilobytes each, for example by signing batches of revisions.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.7">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">Whether to amortize post-quantum signatures, which take several
-kilobytes each, for example by signing batches of revisions.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.9">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.10">
-          <p id="appendix-C-1.10.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.8.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
