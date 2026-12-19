@@ -405,6 +405,16 @@ it can grow to the size of an organization while each collection stays
 the size of a group that shares data directly. {{rationale-hierarchy}}
 explains this choice.
 
+Collections are unlisted by default: an account learns of one when it
+is given access, by invitation or out of band. A collection's
+administrators can instead list it in the cove's directory, which the
+home gateway keeps in plaintext and every member of the cove can
+browse. An entry gives the collection's name, a description, and
+whether any member of the cove may join it or must ask an
+administrator ({{access}}). Each entry is signed by the administrator
+who listed the collection, so gateways can withhold entries but not
+forge them.
+
 Each account can access some of the collections in each cove it
 belongs to, and each of its devices chooses which of those to
 synchronize. The account's list of accessible collections, its private
@@ -442,6 +452,11 @@ Writer:
 
 Administrator:
 : Can also change the access list.
+
+An access list can also open a collection to the whole cove, as a
+reader or as a writer. Any member of the cove can then join without an
+invitation, adding itself to the access list with an external Commit
+({{groups}}).
 
 Collections are sized for groups of people who share data directly. A
 collection has at most on the order of a thousand member accounts, the
@@ -696,9 +711,10 @@ account with a Commit and a Welcome, using a KeyPackage that the
 account's devices publish through its gateway. An account whose
 devices no longer hold the group's state rejoins with an external
 Commit, using a GroupInfo that members publish through the home
-gateway, and removes its earlier leaf in the same Commit. Members and
-gateways accept a Commit only if every leaf belongs to an account on
-the access list.
+gateway, and removes its earlier leaf in the same Commit. A member of
+the cove joins a collection open to the cove the same way, adding
+itself to the access list. Members and gateways accept a Commit only
+if every leaf belongs to an account on the access list.
 
 Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
@@ -1032,8 +1048,8 @@ A malicious gateway can:
 * in a collection with linear history, decide which of several
   concurrent revisions is accepted, or reject all of them;
 
-* admit accounts to a cove it hosts, which grants them no access to
-  any collection;
+* admit accounts to a cove it hosts, which grants them access only to
+  collections open to the whole cove;
 
 * substitute identity keys or device lists when other accounts look
   them up; and
@@ -1049,8 +1065,9 @@ A malicious gateway cannot:
   detection;
 
 * add an account to an access list or a leaf to an MLS group, since
-  that requires a Commit from an administrator or an external Commit
-  from an account on the list;
+  that requires a Commit from an administrator, or an external Commit
+  from an account on the list or, for a collection open to the cove,
+  from a member of the cove;
 
 * add a device to an account's signed device list;
 
@@ -1123,8 +1140,9 @@ The following threats are not addressed:
 | Data | Visible to gateways | Reason |
 |---|---|---|
 | Record content, files, message bodies | No | Encrypted under keys only devices hold |
-| Names of collections and records; subjects; titles | No | Inside encrypted trees |
+| Names of unlisted collections and of records; subjects; titles | No | Inside encrypted trees |
 | Members of each cove | Home gateway | Needed to enforce cove policy |
+| Names and descriptions of listed collections | Home gateway and gateways of members | Cove directory |
 | Access list of each collection, with roles | Home gateway and gateways of members | Needed to enforce access and validate Commits |
 | An account's devices, and which collections each synchronizes | The account's own gateway | It serves those devices; others see one virtual client per account |
 | Account that signed each revision | Yes | Needed to enforce write access |
@@ -1263,6 +1281,10 @@ correlation through metadata:
   which collections, such as which collections a user keeps on a
   phone.
 
+* Listing a collection in the cove directory reveals its name and
+  description to the gateways of the cove's members. Collections are
+  unlisted by default.
+
 * Gateways that store a collection see the shape of its revision graph
   and trees, which reveals something about its size and activity
   ({{rationale-revisions}}).
@@ -1307,6 +1329,18 @@ administration, hosting, and quotas. With a cove per account instead,
 a team's shared collections would live in one member's cove and depend
 on that member's account. A person who shares nothing has a cove of
 one, so the simplest case costs nothing extra.
+
+The cove directory ({{hierarchy}}) lets members of a larger cove find
+collections they may join, such as an organization's channels or
+shared folders. It is kept in plaintext rather than in a collection
+because it must reach every member of the cove, which can be more
+accounts than a collection holds. The cost is that listed names and
+descriptions are visible to gateways, so listing is opt-in and most
+collections stay unlisted. Opening a collection to the whole cove has
+a related cost: since the home gateway admits accounts to the cove,
+a malicious home gateway can admit an account of its own and join
+such a collection ({{malicious-gateway}}). Collections open to the
+cove therefore suit data that is not sensitive within the cove.
 
 ## Virtual Clients {#rationale-virtual-clients}
 
@@ -1441,12 +1475,6 @@ Signal:
 
 
 # Open Issues {#open-issues}
-
-Cove directory:
-: Whether a cove needs shared encrypted state beyond the access lists
-  of its collections, such as a directory of collections that members
-  can browse, and how that scales to an organization larger than a
-  collection.
 
 Organizational access:
 : Whether a cove can require an administrator or escrow device in each
