@@ -2348,11 +2348,11 @@ default is history from joining, which exposes less to a member added
 in error or through a compromised administrator. Administrators can
 choose either policy when they create a collection, and change it
 later; the policy is recorded with the access list (<a href="#groups" class="auto internal xref">Section 4.2</a>).
-Switching to full history makes earlier records
-readable to new members only as far as the administrator making the
-switch can read them, since it works by wrapping the earlier storage
-keys that administrator holds under the current one. Switching to
-history from joining affects only members added after the switch.<a href="#section-4.5-4" class="pilcrow">¶</a></p>
+Switching to full history makes earlier records readable to new
+members only as far as the administrator making the switch can read
+them, since it works by wrapping the earlier storage keys that
+administrator holds under the current one. Switching to history from
+joining affects only members added after the switch.<a href="#section-4.5-4" class="pilcrow">¶</a></p>
 <p id="section-4.5-5">Stored data has no forward secrecy against current members:
 compromising a current member's keys exposes all history that member
 can access. This is inherent to synchronized storage, where every new
