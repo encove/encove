@@ -811,11 +811,11 @@ default is history from joining, which exposes less to a member added
 in error or through a compromised administrator. Administrators can
 choose either policy when they create a collection, and change it
 later; the policy is recorded with the access list ({{groups}}).
-Switching to full history makes earlier records
-readable to new members only as far as the administrator making the
-switch can read them, since it works by wrapping the earlier storage
-keys that administrator holds under the current one. Switching to
-history from joining affects only members added after the switch.
+Switching to full history makes earlier records readable to new
+members only as far as the administrator making the switch can read
+them, since it works by wrapping the earlier storage keys that
+administrator holds under the current one. Switching to history from
+joining affects only members added after the switch.
 
 Stored data has no forward secrecy against current members:
 compromising a current member's keys exposes all history that member
