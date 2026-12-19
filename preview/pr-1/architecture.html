@@ -1752,7 +1752,7 @@ file, stored in trees and blobs.<a href="#section-2-3.30.1" class="pilcrow">¶</
         <dd style="margin-left: 1.5em" id="section-2-3.32">
           <p id="section-2-3.32.1">A specification of record types and their merge rules for one
 application, including whether collections that use it allow
-concurrent heads.<a href="#section-2-3.32.1" class="pilcrow">¶</a></p>
+concurrent heads and which history policy they use by default.<a href="#section-2-3.32.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.33">Inbox:</dt>
@@ -2234,9 +2234,9 @@ the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
 (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-2" class="pilcrow">¶</a></p>
 <p id="section-4.2-3">The access list, together with the collection's update mode
-(<a href="#data-model" class="auto internal xref">Section 3.4</a>), is carried in an extension of the MLS group context,
-so all members agree on it, and changing it is a Commit like any
-other. Members and gateways accept such a Commit only from an
+(<a href="#data-model" class="auto internal xref">Section 3.4</a>) and history policy (<a href="#history" class="auto internal xref">Section 4.5</a>), is carried in an
+extension of the MLS group context, so all members agree on them, and
+changing them is a Commit like any other. Members and gateways accept such a Commit only from an
 administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
 <p id="section-4.2-4">Commits are sent as PublicMessage, so gateways can validate them,
 choose the first valid Commit of each epoch, and enforce access to
@@ -2343,12 +2343,22 @@ joined. This suits chat.<a href="#section-4.5-3.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-4.5-4">Stored data has no forward secrecy against current members:
+<p id="section-4.5-4">Each schema names a default history policy; where it does not, the
+default is history from joining, which exposes less to a member added
+in error or through a compromised administrator. Administrators can
+choose either policy when they create a collection, and change it
+later; the policy is recorded with the access list (<a href="#groups" class="auto internal xref">Section 4.2</a>).
+Switching to full history makes earlier records
+readable to new members only as far as the administrator making the
+switch can read them, since it works by wrapping the earlier storage
+keys that administrator holds under the current one. Switching to
+history from joining affects only members added after the switch.<a href="#section-4.5-4" class="pilcrow">¶</a></p>
+<p id="section-4.5-5">Stored data has no forward secrecy against current members:
 compromising a current member's keys exposes all history that member
 can access. This is inherent to synchronized storage, where every new
 device must be able to read old data. MLS still provides
 post-compromise security for data written after a compromised device
-is removed or updates its keys.<a href="#section-4.5-4" class="pilcrow">¶</a></p>
+is removed or updates its keys.<a href="#section-4.5-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="objects">
@@ -3388,77 +3398,71 @@ post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">History defaults:</dt>
+        <dt id="appendix-C-1.1">Cove directory:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Which history policy shared mailboxes and other shared collections
-should use by default.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.3">Cove directory:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">Whether a cove needs shared encrypted state beyond the access lists
+          <p id="appendix-C-1.2.1">Whether a cove needs shared encrypted state beyond the access lists
 of its collections, such as a directory of collections that members
 can browse, and how that scales to an organization larger than a
-collection.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+collection.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">Organizational access:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Whether a cove can require an administrator or escrow device in each
+<dt id="appendix-C-1.3">Organizational access:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
+          <p id="appendix-C-1.4.1">Whether a cove can require an administrator or escrow device in each
 of its collections, as organizations may need for retention and when
-members leave.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+members leave.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.7">Large audiences:</dt>
+<dt id="appendix-C-1.5">Large audiences:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
+          <p id="appendix-C-1.6.1">How to distribute data to audiences larger than a collection, such as
+the followers of a public feed.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.7">Home migration:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">How to distribute data to audiences larger than a collection, such as
-the followers of a public feed.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.8.1">How a cove moves to a new home gateway without coordinated downtime
+for its members.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.9">Home migration:</dt>
+<dt id="appendix-C-1.9">Key transparency deployment:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.10">
-          <p id="appendix-C-1.10.1">How a cove moves to a new home gateway without coordinated downtime
-for its members.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.10.1">Whether each gateway runs its own log or several share one, and what
+clients verify by default.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.11">Key transparency deployment:</dt>
+<dt id="appendix-C-1.11">Account recovery:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.12">
-          <p id="appendix-C-1.12.1">Whether each gateway runs its own log or several share one, and what
-clients verify by default.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.12.1">Whether to support recovery codes, social recovery, or an escrowed
+key, and with what security properties.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.13">Account recovery:</dt>
+<dt id="appendix-C-1.13">Selective emulation:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.14">
-          <p id="appendix-C-1.14.1">Whether to support recovery codes, social recovery, or an escrowed
-key, and with what security properties.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.15">Selective emulation:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.16">
-          <p id="appendix-C-1.16.1">The virtual clients draft expects every emulator client to process
+          <p id="appendix-C-1.14.1">The virtual clients draft expects every emulator client to process
 every group. Encove lets devices skip collections they do not
 synchronize, and obtain a collection's state from another device when
 they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
+analysis.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.17">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.18">
-          <p id="appendix-C-1.18.1">Virtual clients is a working group draft; SlimMLS is an individual
+<dt id="appendix-C-1.15">Maturity of MLS extensions:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.16">
+          <p id="appendix-C-1.16.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
-both.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
+both.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.19">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.17">Post-quantum signatures:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.18">
+          <p id="appendix-C-1.18.1">Whether to amortize ML-DSA signatures, which take several kilobytes
+each, for example by signing batches of revisions.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.19">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.20">
-          <p id="appendix-C-1.20.1">Whether to amortize ML-DSA signatures, which take several kilobytes
-each, for example by signing batches of revisions.<a href="#appendix-C-1.20.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.21">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.22">
-          <p id="appendix-C-1.22.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.22.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.20.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.20.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
