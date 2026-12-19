@@ -163,7 +163,7 @@ collection is shared by a small group of people, at most on the order
 of a thousand, and each device chooses which of its user's collections
 to synchronize. Each collection is one MLS group and stores its data
 as a graph of revisions, much like a git repository: every revision is
-an encrypted, signed snapshot that names the revisions it was derived
+an encrypted, authenticated snapshot that names the revisions it was derived
 from. An always-online gateway acts on behalf of each user: it stores
 data while devices are offline, relays it between devices, federates
 with other gateways, and bridges to existing protocols. Gateways hold
@@ -301,7 +301,7 @@ Tree:
   needed to decrypt them.
 
 Revision:
-: A signed object that records a complete state of a collection as a
+: An authenticated object that records a complete state of a collection as a
   root tree, and names the revisions it was derived from as its
   parents. Revisions play the role of commits in git; this document
   avoids that term because Commit has a different meaning in MLS.
@@ -477,9 +477,10 @@ Public collections:
 : For content meant for anyone, such as a public feed. The access list
   and the MLS group name only the collection's writers and
   administrators, and its revisions, trees, and blobs are stored
-  unencrypted. Revisions are still hashed and signed, so readers can
-  verify who wrote them and detect tampering. Anyone can fetch a public
-  collection, and gateways can cache and relay it freely.
+  unencrypted. Revisions are signed rather than authenticated with a
+  writer key ({{signatures}}), so that readers can verify who wrote
+  them and detect tampering. Anyone can fetch a public collection, and
+  gateways can cache and relay it freely.
 
 Large collections:
 : For a closed audience larger than a group that shares data directly,
@@ -558,7 +559,7 @@ This structure has several consequences:
   that members and gateways agree on it.
 
 * History is tamper-evident. The hash of a revision covers its parents
-  and its root tree, so a valid signature on a revision authenticates
+  and its root tree, so authenticating a revision authenticates
   both the state it records and all history before it.
 
 * Large data is split into chunks at content-defined boundaries, so an
@@ -687,7 +688,8 @@ keys; devices of different accounts use their accounts' virtual client
 keys, so that neither learns which of the other's devices it is
 talking to.
 
-Because revisions are signed and objects are content-addressed, data
+Because revisions are authenticated end to end and objects are
+content-addressed, data
 received from a peer is as trustworthy as data received from a
 gateway. Direct connections reduce latency and gateway bandwidth; the
 order of Commits still comes from the home gateway.
@@ -977,46 +979,69 @@ names or keys ({{metadata}}, {{rationale-revisions}}).
 
 ## Authenticity of Revisions {#signatures}
 
-Each revision is signed by the virtual client of the account that
-wrote it, and names that account. Devices accept a revision only if
-the account had the writer role in the epoch the revision names.
-Gateways perform the same check before storing a revision, to keep
-non-writers from consuming storage, but devices do not rely on it: a
-reader cannot write, even with the help of a malicious gateway. Other
-accounts cannot tell which device wrote a revision.
+Revisions are authenticated with a symmetric key that only writers
+hold, not with signatures. Each collection has a writer secret, known
+to the virtual clients of its writers and administrators. In each
+epoch, the writer key is derived from the writer secret and the MLS
+exporter, so it changes with every epoch and is unknown to readers. A
+revision names the account that wrote it and carries a message
+authentication code under the writer key of the epoch it names.
+Devices accept a revision only if this code is valid.
+
+An administrator replaces the writer secret whenever an account that
+remains a member loses the writer role, and sends it to each writer
+encrypted to that writer's leaf in the same Commit; new writers receive
+the current writer secret the same way. Accounts that leave the
+collection, and devices removed from an account, lose access to the
+writer key through MLS, since they cannot derive later exporter
+secrets.
+
+Gateways cannot check these codes. Instead, once per epoch, a writer's
+virtual client signs a write authorization for the collection, which
+its gateway presents to the home gateway with the revisions the
+account writes in that epoch. The home gateway checks the
+authorization against the access list before storing revisions. This
+keeps non-writers from consuming storage, but devices do not rely on
+it: a reader cannot write, even with the help of a malicious gateway.
+
+Members therefore know that a revision was written by a writer of the
+collection, and which account it names, but writers can attribute a
+revision to another writer, and a revision proves nothing to anyone
+outside the collection ({{rationale-deniability}}). Schemas that need
+non-repudiation can additionally require a signature on each revision,
+as public collections do ({{access}}).
 
 Object hashes chain from each revision through its trees to its
-blobs, and through its parents to all earlier revisions. Verifying a
-revision's signature therefore authenticates everything it references.
+blobs, and through its parents to all earlier revisions.
+Authenticating a revision therefore authenticates everything it
+references.
 
 ## Post-Quantum Security {#pq}
 
-Encove protects confidentiality against a future quantum computer from
-the start:
+Encove protects both confidentiality and authentication against a
+future quantum computer from the start:
 
 * The transport uses a hybrid post-quantum key exchange.
 
-* Collections use an MLS cipher suite with a hybrid post-quantum key
-  encapsulation mechanism {{I-D.ietf-mls-pq-ciphersuites}}. That
-  document notes that suites combining a post-quantum KEM with a
-  traditional signature algorithm provide post-quantum
-  confidentiality, but not full post-quantum security.
+* Collections use MLS cipher suites with a hybrid post-quantum key
+  encapsulation mechanism and post-quantum signatures
+  {{I-D.ietf-mls-pq-ciphersuites}}.
 
 * Sealed delivery uses HPKE with a hybrid post-quantum KEM.
 
-* Virtual clients and SlimMLS keep the resulting MLS groups and
-  messages small enough for collections of a thousand accounts
-  ({{virtual-clients}}, {{slim}}).
+* Every signature, in MLS and outside it, uses a post-quantum
+  signature algorithm.
 
 * Symmetric keys and hashes are 256 bits.
 
-Authentication initially relies on traditional signatures. An attacker
-with a quantum computer could then impersonate devices, but could not
-decrypt data recorded earlier. Signal deployed post-quantum protection
-in the same order {{SPQR}}. Post-quantum signatures can be introduced
-through new MLS cipher suites; because every revision is signed and
-these signatures are large, ways to amortize them are under
-consideration ({{open-issues}}).
+Post-quantum keys and signatures are large, so Encove keeps them off
+the common path. Virtual clients and SlimMLS keep MLS groups and
+messages small ({{virtual-clients}}, {{slim}}), and revisions, the
+most frequent objects, are authenticated with symmetric keys, so a
+writer signs once per epoch rather than once per revision
+({{signatures}}). Signatures remain on objects that change rarely:
+device lists, cove membership lists, directory entries, and log tree
+heads.
 
 ## Algorithm Agility {#agility}
 
@@ -1037,9 +1062,15 @@ Confidentiality:
   subject to its history policy ({{history}}).
 
 Integrity and authenticity:
-: Every revision is attributable to an account with the writer role,
-  and any modification of a revision or of an object it references is
-  detected, regardless of which party served it.
+: Every revision is verifiably written by an account with the writer
+  role, and any modification of a revision or of an object it
+  references is detected, regardless of which party served it.
+  Attribution to a particular writer relies on writers not
+  impersonating each other ({{signatures}}).
+
+Deniability:
+: A revision does not prove to anyone outside its collection which
+  account wrote it.
 
 Access control:
 : Only accounts on a collection's access list can be members of its
@@ -1197,11 +1228,11 @@ home gateway ({{migration}}).
 | Honest-but-curious gateway | Learn metadata ({{metadata}}) | Learn content |
 | Malicious gateway | Deny service; delete data; withhold revisions; block Commits; substitute keys | Read or forge data; grant access; roll back or fork undetected; hide key substitution |
 | Cove administrator | Admit accounts; set cove policy; join collections open to the cove | Read or grant access to other collections it is not a member of |
-| Malicious member | Read what the history policy allows; write revisions as a writer; grant access as an administrator | Forge other members' revisions; erase history within the retention period; give members different plaintexts for one object |
+| Malicious member | Read what the history policy allows; write revisions as a writer, attributing them to any writer; grant access as an administrator | Write revisions as a reader; erase history within the retention period; give members different plaintexts for one object |
 | Removed member | Keep data it already had | Read data written after removal; recognize new deduplicated content |
 | Compromised device | Act as its account in every collection while compromised | Read data written after its removal and the account's leaf updates |
 | External sender | Fill the inbox; send malicious content | Read anything in the account |
-| Future quantum adversary | Impersonate devices, until post-quantum signatures are used | Decrypt recorded traffic or stored data |
+| Future quantum adversary | Nothing beyond a classical adversary, if the post-quantum algorithms hold | Decrypt recorded traffic or stored data; impersonate devices |
 {: #tab-threats title="Adversary Capabilities"}
 
 ## Trust Assumptions {#trust-assumptions}
@@ -1249,7 +1280,7 @@ The following threats are not addressed:
 | Names and descriptions of listed collections | Home gateway and gateways of members | Cove directory |
 | Access list of each collection, with roles | Home gateway and gateways of members | Needed to enforce access and validate Commits |
 | An account's devices, and which collections each synchronizes | The account's own gateway | It serves those devices; others see one virtual client per account |
-| Account that signed each revision | Yes | Needed to enforce write access |
+| Account that wrote each revision | Yes | Needed to enforce write access |
 | Shape of the revision graph and of trees | Yes | Needed for synchronization and reclamation |
 | Number, timing, type, and padded size of objects | Yes | Inherent to storing and synchronizing data |
 | Repeated content within one collection | Yes | Deduplication; no linkage across collections |
@@ -1543,6 +1574,19 @@ expired, including leases held by devices that have gone offline.
 Padding object sizes and encrypting all names inside trees limit what
 the shape reveals.
 
+## Deniable Revisions {#rationale-deniability}
+
+Signing every revision would give non-repudiation: anyone holding a
+revision could prove which account wrote it. That is useful for some
+records, but harmful when a mailbox or chat leaks, and post-quantum
+signatures would add several kilobytes to every write, many of which
+are smaller than that. Authenticating revisions with a key that only
+writers hold keeps readers from writing and keeps revisions small and
+deniable. Its cost is that writers can impersonate each other within a
+collection. A symmetric key cannot provide both deniability and
+attribution among writers; Encove chooses deniability, and lets schemas
+that need non-repudiation require signatures.
+
 ## MLS for Key Agreement Only {#rationale-mls}
 
 Sending collection data as MLS application messages would tie its
@@ -1588,9 +1632,11 @@ Keyhive and Beelay:
   relying on federated always-online gateways.
 
 Signal:
-: Signal's phased introduction of post-quantum key agreement, first
-  for session setup and later for the ratchet {{SPQR}}, informs the
-  post-quantum plan in {{pq}}.
+: Signal introduced post-quantum key agreement in phases, first for
+  session setup and later for the ratchet {{SPQR}}, while keeping
+  authentication traditional. Encove adopts post-quantum
+  authentication from the start ({{pq}}), and shares Signal's
+  preference for deniability ({{rationale-deniability}}).
 
 
 # Open Issues {#open-issues}
@@ -1608,10 +1654,6 @@ Maturity of MLS extensions:
   both, and on partial MLS for large collections, a working group draft
   that needs revision. How partial members combine with virtual clients
   and SlimMLS has not been specified or analyzed.
-
-Post-quantum signatures:
-: Whether to amortize post-quantum signatures, which take several
-  kilobytes each, for example by signing batches of revisions.
 
 Record encoding:
 : Whether schemas use deterministic CBOR, TLS presentation language,
