@@ -1687,13 +1687,31 @@ Signal:
 
 # Open Issues {#open-issues}
 
-Maturity of MLS extensions:
-: Virtual clients is a working group draft; SlimMLS is an individual
-  draft that has not yet been formally analyzed. Encove depends on
-  both, and on partial MLS for large collections, a working group draft
-  that needs revision. Neither how partial members combine with virtual
-  clients and SlimMLS, nor how devices hand over a virtual client's
-  state through snapshots ({{virtual-clients}}), has been analyzed.
+Dependencies and analysis:
+: Encove depends on three MLS extensions that are still drafts. If one
+  of them does not mature, collections can fall back as follows
+  ({{agility}}):
+
+  * Virtual clients {{I-D.ietf-mls-virtual-clients}}, a working group
+    draft: without it, collections have one leaf per device, so groups
+    grow with the number of devices, other members see each account's
+    devices change, and post-quantum costs grow accordingly.
+
+  * SlimMLS {{I-D.robert-mls-slim}}, an individual draft that has not
+    been formally analyzed: without it, MLS messages are larger.
+
+  * Partial MLS {{I-D.ietf-mls-partial}}, a working group draft that
+    needs revision: without it, large collections are limited to the
+    size of other collections; public collections are unaffected.
+
+  How partial members combine with virtual clients and SlimMLS has not
+  been analyzed. Neither have the following mechanisms specific to
+  Encove: writer keys derived from a writer secret and the MLS
+  exporter ({{signatures}}); the handover of a virtual client's state
+  through snapshots ({{virtual-clients}}); the cove's signed membership
+  list, including moves that fork epochs ({{hierarchy}},
+  {{migration}}); and the exchange of transparency log tree heads
+  within collections ({{identity}}).
 
 
 # Acknowledgments
