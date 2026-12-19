@@ -397,8 +397,8 @@ create collections. Cove membership determines who can be given access
 to collections, which collections an account can join without an
 invitation ({{access}}), and who uses the cove's resources.
 
-The cove's membership list, including who its administrators are, is
-signed by a cove administrator at each change, starting from the
+The cove's membership list, including its administrators and its
+policy, is signed by a cove administrator at each change, starting from the
 account that created the cove. Each version names the one it replaces,
 so devices can verify the list and treat an earlier version as a
 rollback, as they do for revisions ({{security-goals}}).
@@ -463,6 +463,14 @@ An access list can also open a collection to the whole cove, as a
 reader or as a writer. Any member of the cove can then join without an
 invitation, adding itself to the access list with an external Commit
 ({{groups}}).
+
+A cove's policy can require every collection in the cove to include a
+designated organizational account, as a reader or as an
+administrator. This serves organizations that must retain data, or
+keep access to collections when their members leave. The organizational
+account is an ordinary member, so every member of a collection can see
+that it has access. A collection that predates the requirement adds
+the account in its next Commit that changes the access list.
 
 Collections are sized for groups of people who share data directly. A
 collection has at most on the order of a thousand member accounts, the
@@ -721,7 +729,8 @@ gateway, and removes its earlier leaf in the same Commit. A member of
 the cove joins a collection open to the cove the same way, adding
 itself to the access list. Members and gateways accept a Commit only
 if every leaf belongs to an account on the access list, and every
-account on the access list is a member of the cove ({{hierarchy}}).
+account on the access list is a member of the cove and the list meets
+the cove's policy ({{hierarchy}}, {{access}}).
 
 Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
@@ -1223,6 +1232,10 @@ A writer can replace a collection's state with arbitrary content.
 Earlier revisions remain available for the retention period, so
 clients can show what changed and restore an earlier state.
 
+An organizational account required by a cove's policy ({{access}})
+can read every collection in the cove, so its compromise exposes all
+of them. Organizations should operate it on few, hardened devices.
+
 Losing every device of an account loses its identity key and all data
 encrypted to it. Any recovery mechanism, such as an escrowed key, is an
 attractive target and needs its own analysis ({{open-issues}}).
@@ -1482,11 +1495,6 @@ Signal:
 
 
 # Open Issues {#open-issues}
-
-Organizational access:
-: Whether a cove can require an administrator or escrow device in each
-  of its collections, as organizations may need for retention and when
-  members leave.
 
 Large audiences:
 : How to distribute data to audiences larger than a collection, such as
