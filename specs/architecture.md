@@ -512,10 +512,11 @@ This structure has several consequences:
 * A schema whose data does not merge well can instead require linear
   history. The home gateway then accepts a revision only if its parent
   is the current head, as a git server does, and a writer that loses a
-  race fetches the new head and writes again. Each collection's update
-  mode, concurrent or linear, follows from its schema and is recorded
-  with its access list ({{groups}}), so that members and gateways
-  agree on it.
+  race fetches the new head and writes again. Devices treat two
+  revisions with the same parent as a fork ({{malicious-gateway}}).
+  Each collection's update mode, concurrent or linear, follows from
+  its schema and is recorded with its access list ({{groups}}), so
+  that members and gateways agree on it.
 
 * History is tamper-evident. The hash of a revision covers its parents
   and its root tree, so a valid signature on a revision authenticates
@@ -1252,8 +1253,7 @@ correlation through metadata:
   phone.
 
 * Gateways that store a collection see the shape of its revision graph
-  and trees, which can indicate roughly how many records it holds and
-  how often, and how concurrently, its members write to it
+  and trees, which reveals something about its size and activity
   ({{rationale-revisions}}).
 
 * Direct device connections reveal device IP addresses to the peer
@@ -1348,23 +1348,17 @@ compacting history. Comparing heads tells two parties what differs.
 The hash graph provides integrity, history, and merging through one
 mechanism.
 
-By default, gateways accept concurrent heads instead of serializing
-updates, as a git server does with a compare-and-swap on a branch.
-With up to a thousand writers, serialized updates would make writers
-retry under contention, which is costly on mobile networks, and no one
-could write while the home gateway is unreachable. The price is that
-devices merge, and merge revisions add to the history.
+Concurrent heads are the default because, with up to a thousand
+writers, serialized updates would make writers retry under contention,
+which is costly on mobile networks, and no one could write while the
+home gateway is unreachable. The price is that devices merge, and merge
+revisions add to the history.
 
-Some data does not merge well, such as a binary file edited on two
-devices, or a value that must be read and updated atomically. Only the
-schema knows whether its data is of that kind, so the schema decides
-whether a collection uses linear history ({{data-model}}). This keeps
-the choice out of the store layer, which treats both modes the same
-apart from the home gateway's check on a revision's parent. In a
-collection with linear history, devices treat two revisions with the
-same parent as a fork, and the home gateway's ability to pick the
-winner of a race adds nothing to its existing ability to delay or drop
-writes ({{malicious-gateway}}). Schemas with concurrent history handle
+Linear history ({{data-model}}) is for data that does not merge well,
+such as a binary file edited on two devices, or a value that must be
+read and updated atomically. Only the schema knows whether its data is
+of that kind, so the schema makes the choice, and the store layer is
+otherwise unaffected. Schemas that allow concurrent heads handle
 conflicts their merge rules cannot resolve within the data, typically
 by keeping every concurrent value and letting the user choose.
 
