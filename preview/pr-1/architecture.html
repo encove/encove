@@ -1954,17 +1954,40 @@ the account in its next Commit that changes the access list.<a href="#section-3.
 collection has at most on the order of a thousand member accounts, the
 size of the largest group chats in current messengers. Because each
 account is one virtual client, the collection's MLS group has one leaf
-per account, however many devices each account has. Distribution to
-larger audiences, such as the followers of a public feed, is an open
-issue (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-3.3-5" class="pilcrow">¶</a></p>
-<p id="section-3.3-6">The access list and the MLS group therefore name the same accounts
+per account, however many devices each account has.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-6">Two kinds of collection serve larger audiences, with few writers and
+many readers:<a href="#section-3.3-6" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.3-7">
+          <dt id="section-3.3-7.1">Public collections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-7.2">
+            <p id="section-3.3-7.2.1">For content meant for anyone, such as a public feed. The access list
+and the MLS group name only the collection's writers and
+administrators, and its revisions, trees, and blobs are stored
+unencrypted. Revisions are still hashed and signed, so readers can
+verify who wrote them and detect tampering. Anyone can fetch a public
+collection, and gateways can cache and relay it freely.<a href="#section-3.3-7.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.3-7.3">Large collections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-7.4">
+            <p id="section-3.3-7.4.1">For a closed audience larger than a group that shares data directly,
+such as an announcement channel for a whole organization. Readers
+join the MLS group as partial members <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>, which
+neither download nor validate the full group state and cannot send
+Commits; writers and administrators are full members. Removing a
+reader takes effect at the next epoch, as in any other collection.
+Each reader's cost still grows with the number of Commits.<a href="#section-3.3-7.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.3-8">The access list and the MLS group therefore name the same accounts
 (<a href="#groups" class="auto internal xref">Section 4.2</a>). When an account is added to a collection, its virtual
 client receives a Welcome, and the account records the collection in
 its account collection. Each of its devices then chooses whether to
 synchronize the collection. A device processes handshake messages and
 fetches revisions only for the collections it synchronizes
 (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), so a new device can start with a few
-collections and add others later.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
+collections and add others later.<a href="#section-3.3-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="data-model">
@@ -2860,7 +2883,7 @@ move to another gateway.<a href="#section-6.5-2.5.1" class="pilcrow">¶</a></p>
         <tbody>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">Record content, files, message bodies</td>
-            <td class="text-left" rowspan="1" colspan="1">No</td>
+            <td class="text-left" rowspan="1" colspan="1">No, except in public collections</td>
             <td class="text-left" rowspan="1" colspan="1">Encrypted under keys only devices hold</td>
           </tr>
           <tr>
@@ -3010,42 +3033,45 @@ clients can show what changed and restore an earlier state.<a href="#section-9-3
 <p id="section-9-4">An organizational account required by a cove's policy (<a href="#access" class="auto internal xref">Section 3.3</a>)
 can read every collection in the cove, so its compromise exposes all
 of them. Organizations should operate it on few, hardened devices.<a href="#section-9-4" class="pilcrow">¶</a></p>
-<p id="section-9-5">Losing every device of an account loses its identity key and all data
+<p id="section-9-5">Partial members of a large collection (<a href="#access" class="auto internal xref">Section 3.3</a>) authenticate only
+part of its group state, and depend on full members to keep them up to
+date <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>.<a href="#section-9-5" class="pilcrow">¶</a></p>
+<p id="section-9-6">Losing every device of an account loses its identity key and all data
 encrypted to it. Any recovery mechanism, such as an escrowed key, is an
-attractive target and needs its own analysis (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-9-5" class="pilcrow">¶</a></p>
-<p id="section-9-6">A gateway that refuses a Commit removing a compromised account, or
+attractive target and needs its own analysis (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-9-6" class="pilcrow">¶</a></p>
+<p id="section-9-7">A gateway that refuses a Commit removing a compromised account, or
 updating an account's leaf after one of its devices was removed,
 prevents post-compromise recovery for that collection. Clients <span class="bcp14">SHOULD</span>
 warn users when such a Commit is not accepted within a reasonable
-time.<a href="#section-9-6" class="pilcrow">¶</a></p>
-<p id="section-9-7">An account's devices trust each other fully: any one of them can act
+time.<a href="#section-9-7" class="pilcrow">¶</a></p>
+<p id="section-9-8">An account's devices trust each other fully: any one of them can act
 as the account's virtual client in every collection the account
 belongs to. Removing a device is not atomic. Until the remaining
 devices have updated the account's leaf in a collection, the removed
-device can still read data written to it.<a href="#section-9-7" class="pilcrow">¶</a></p>
-<p id="section-9-8">Forward secrecy for a collection is bounded by the slowest device that
+device can still read data written to it.<a href="#section-9-8" class="pilcrow">¶</a></p>
+<p id="section-9-9">Forward secrecy for a collection is bounded by the slowest device that
 synchronizes it. Devices that skip a collection's handshake messages
 hold none of its epoch secrets, so they do not hold back its forward
-secrecy.<a href="#section-9-8" class="pilcrow">¶</a></p>
-<p id="section-9-9">With SlimMLS, MLS structures bind large objects through hash
+secrecy.<a href="#section-9-9" class="pilcrow">¶</a></p>
+<p id="section-9-10">With SlimMLS, MLS structures bind large objects through hash
 references, so the binding is only as strong as the hash function's
 collision resistance. A gateway that withholds the objects a device
 needs has the same effect as dropping the message, which a malicious
-gateway can do anyway.<a href="#section-9-9" class="pilcrow">¶</a></p>
-<p id="section-9-10">A device that has been offline may be shown an outdated state of a
+gateway can do anyway.<a href="#section-9-10" class="pilcrow">¶</a></p>
+<p id="section-9-11">A device that has been offline may be shown an outdated state of a
 collection. Devices keep the heads they last saw, and treat any state
-that does not descend from them as a rollback.<a href="#section-9-10" class="pilcrow">¶</a></p>
-<p id="section-9-11">Deduplication reveals to gateways when the same content is stored
+that does not descend from them as a rollback.<a href="#section-9-11" class="pilcrow">¶</a></p>
+<p id="section-9-12">Deduplication reveals to gateways when the same content is stored
 twice within one collection. Collections where this matters can
-disable deduplication at the cost of storage.<a href="#section-9-11" class="pilcrow">¶</a></p>
-<p id="section-9-12">A removed member that colludes with a gateway can tell which of the
+disable deduplication at the cost of storage.<a href="#section-9-12" class="pilcrow">¶</a></p>
+<p id="section-9-13">A removed member that colludes with a gateway can tell which of the
 objects it knew are still referenced, and therefore which records
-changed after its removal, but not how they changed.<a href="#section-9-12" class="pilcrow">¶</a></p>
-<p id="section-9-13">Content written by other members, and content arriving through
-bridges, is untrusted input to the parsers on every device.<a href="#section-9-13" class="pilcrow">¶</a></p>
-<p id="section-9-14">Compromise of a gateway, including through a misissued certificate
+changed after its removal, but not how they changed.<a href="#section-9-13" class="pilcrow">¶</a></p>
+<p id="section-9-14">Content written by other members, and content arriving through
+bridges, is untrusted input to the parsers on every device.<a href="#section-9-14" class="pilcrow">¶</a></p>
+<p id="section-9-15">Compromise of a gateway, including through a misissued certificate
 for its domain, gives an attacker the capabilities of a malicious
-gateway (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>) but no access to content.<a href="#section-9-14" class="pilcrow">¶</a></p>
+gateway (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>) but no access to content.<a href="#section-9-15" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="privacy-considerations">
@@ -3077,18 +3103,22 @@ description to the gateways of the cove's members. Collections are
 unlisted by default.<a href="#section-10-2.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-10-2.5">
-          <p id="section-10-2.5.1">Gateways that store a collection see the shape of its revision graph
-and trees, which reveals something about its size and activity
-(<a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-10-2.5.1" class="pilcrow">¶</a></p>
+          <p id="section-10-2.5.1">Fetching a public collection reveals to the gateways involved which
+accounts follow it (<a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-10-2.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-10-2.6">
-          <p id="section-10-2.6.1">Direct device connections reveal device IP addresses to the peer
-device. Implementations should let users restrict direct connections,
-for example to their own devices.<a href="#section-10-2.6.1" class="pilcrow">¶</a></p>
+          <p id="section-10-2.6.1">Gateways that store a collection see the shape of its revision graph
+and trees, which reveals something about its size and activity
+(<a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-10-2.6.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-10-2.7">
-          <p id="section-10-2.7.1">Depending on its design, a key transparency log may reveal which
-accounts exist.<a href="#section-10-2.7.1" class="pilcrow">¶</a></p>
+          <p id="section-10-2.7.1">Direct device connections reveal device IP addresses to the peer
+device. Implementations should let users restrict direct connections,
+for example to their own devices.<a href="#section-10-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.8">
+          <p id="section-10-2.8.1">Depending on its design, a key transparency log may reveal which
+accounts exist.<a href="#section-10-2.8.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="section-10-3">Encove reduces exposure by encrypting all names inside trees, padding
@@ -3151,6 +3181,10 @@ devices out of contact with remote gateways.<a href="#section-10-3" class="pilcr
 <dt id="I-D.ietf-mimi-arch">[I-D.ietf-mimi-arch]</dt>
         <dd>
 <span class="refAuthor">Barnes, R.</span>, <span class="refTitle">"An Architecture for More Instant Messaging Interoperability (MIMI)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-mimi-arch-03</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mimi-arch-03">https://datatracker.ietf.org/doc/html/draft-ietf-mimi-arch-03</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-mls-partial">[I-D.ietf-mls-partial]</dt>
+        <dd>
+<span class="refAuthor">Kiefer, F.</span>, <span class="refAuthor">Bhargavan, K.</span>, <span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Joël</span>, and <span class="refAuthor">M. Mularczyk</span>, <span class="refTitle">"Partial MLS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-mls-partial-02</span>, <time datetime="2026-05-07" class="refDate">7 May 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mls-partial-02">https://datatracker.ietf.org/doc/html/draft-ietf-mls-partial-02</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.ietf-mls-pq-ciphersuites">[I-D.ietf-mls-pq-ciphersuites]</dt>
         <dd>
@@ -3406,6 +3440,7 @@ the home gateway can block membership changes.<a href="#appendix-A.6-1" class="p
           <p id="appendix-B-1.2.1">Encove uses MLS <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span> with two extensions that keep
 post-quantum groups small, virtual clients
 <span>[<a href="#I-D.ietf-mls-virtual-clients" class="cite xref">I-D.ietf-mls-virtual-clients</a>]</span> and SlimMLS <span>[<a href="#I-D.robert-mls-slim" class="cite xref">I-D.robert-mls-slim</a>]</span>,
+uses partial MLS <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span> for large collections,
 and borrows the hub model of MIMI <span>[<a href="#I-D.ietf-mimi-arch" class="cite xref">I-D.ietf-mimi-arch</a>]</span> for
 ordering. It adds a storage layer and keys that outlive epochs.<a href="#appendix-B-1.2.1" class="pilcrow">¶</a></p>
 </dd>
@@ -3450,56 +3485,52 @@ post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Large audiences:</dt>
+        <dt id="appendix-C-1.1">Home migration:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">How to distribute data to audiences larger than a collection, such as
-the followers of a public feed.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.2.1">How a cove moves to a new home gateway without coordinated downtime
+for its members.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.3">Home migration:</dt>
+<dt id="appendix-C-1.3">Key transparency deployment:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">How a cove moves to a new home gateway without coordinated downtime
-for its members.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.4.1">Whether each gateway runs its own log or several share one, and what
+clients verify by default.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">Key transparency deployment:</dt>
+<dt id="appendix-C-1.5">Account recovery:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Whether each gateway runs its own log or several share one, and what
-clients verify by default.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.6.1">Whether to support recovery codes, social recovery, or an escrowed
+key, and with what security properties.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.7">Account recovery:</dt>
+<dt id="appendix-C-1.7">Selective emulation:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">Whether to support recovery codes, social recovery, or an escrowed
-key, and with what security properties.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.9">Selective emulation:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.10">
-          <p id="appendix-C-1.10.1">The virtual clients draft expects every emulator client to process
+          <p id="appendix-C-1.8.1">The virtual clients draft expects every emulator client to process
 every group. Encove lets devices skip collections they do not
 synchronize, and obtain a collection's state from another device when
 they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
+analysis.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.11">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.12">
-          <p id="appendix-C-1.12.1">Virtual clients is a working group draft; SlimMLS is an individual
+<dt id="appendix-C-1.9">Maturity of MLS extensions:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.10">
+          <p id="appendix-C-1.10.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
-both.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
+both, and on partial MLS for large collections, a working group draft
+that needs revision. How partial members combine with virtual clients
+and SlimMLS has not been specified or analyzed.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.13">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.11">Post-quantum signatures:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.12">
+          <p id="appendix-C-1.12.1">Whether to amortize ML-DSA signatures, which take several kilobytes
+each, for example by signing batches of revisions.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.13">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.14">
-          <p id="appendix-C-1.14.1">Whether to amortize ML-DSA signatures, which take several kilobytes
-each, for example by signing batches of revisions.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.15">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.16">
-          <p id="appendix-C-1.16.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.14.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
