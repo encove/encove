@@ -1475,10 +1475,13 @@ specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
                 <p id="section-toc.1-1.13.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-revision-graph" class="internal xref">Revision Graph</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.5">
-                <p id="section-toc.1-1.13.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-mls-for-key-agreement-only" class="internal xref">MLS for Key Agreement Only</a></p>
+                <p id="section-toc.1-1.13.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-deniable-revisions" class="internal xref">Deniable Revisions</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.6">
-                <p id="section-toc.1-1.13.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-one-home-gateway-per-cove" class="internal xref">One Home Gateway per Cove</a></p>
+                <p id="section-toc.1-1.13.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-mls-for-key-agreement-only" class="internal xref">MLS for Key Agreement Only</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.7">
+                <p id="section-toc.1-1.13.2.7.1"><a href="#appendix-A.7" class="auto internal xref">A.7</a>.  <a href="#name-one-home-gateway-per-cove" class="internal xref">One Home Gateway per Cove</a></p>
 </li>
             </ul>
 </li>
@@ -1536,7 +1539,7 @@ collection is shared by a small group of people, at most on the order
 of a thousand, and each device chooses which of its user's collections
 to synchronize. Each collection is one MLS group and stores its data
 as a graph of revisions, much like a git repository: every revision is
-an encrypted, signed snapshot that names the revisions it was derived
+an encrypted, authenticated snapshot that names the revisions it was derived
 from. An always-online gateway acts on behalf of each user: it stores
 data while devices are offline, relays it between devices, federates
 with other gateways, and bridges to existing protocols. Gateways hold
@@ -1735,7 +1738,7 @@ needed to decrypt them.<a href="#section-2-3.24.1" class="pilcrow">¶</a></p>
         <dd class="break"></dd>
 <dt id="section-2-3.25">Revision:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.26">
-          <p id="section-2-3.26.1">A signed object that records a complete state of a collection as a
+          <p id="section-2-3.26.1">An authenticated object that records a complete state of a collection as a
 root tree, and names the revisions it was derived from as its
 parents. Revisions play the role of commits in git; this document
 avoids that term because Commit has a different meaning in MLS.<a href="#section-2-3.26.1" class="pilcrow">¶</a></p>
@@ -1974,9 +1977,10 @@ many readers:<a href="#section-3.3-6" class="pilcrow">¶</a></p>
             <p id="section-3.3-7.2.1">For content meant for anyone, such as a public feed. The access list
 and the MLS group name only the collection's writers and
 administrators, and its revisions, trees, and blobs are stored
-unencrypted. Revisions are still hashed and signed, so readers can
-verify who wrote them and detect tampering. Anyone can fetch a public
-collection, and gateways can cache and relay it freely.<a href="#section-3.3-7.2.1" class="pilcrow">¶</a></p>
+unencrypted. Revisions are signed rather than authenticated with a
+writer key (<a href="#signatures" class="auto internal xref">Section 4.8</a>), so that readers can verify who wrote
+them and detect tampering. Anyone can fetch a public collection, and
+gateways can cache and relay it freely.<a href="#section-3.3-7.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-3.3-7.3">Large collections:</dt>
@@ -2074,7 +2078,7 @@ that members and gateways agree on it.<a href="#section-3.4-4.5.1" class="pilcro
 </li>
           <li class="normal" id="section-3.4-4.6">
             <p id="section-3.4-4.6.1">History is tamper-evident. The hash of a revision covers its parents
-and its root tree, so a valid signature on a revision authenticates
+and its root tree, so authenticating a revision authenticates
 both the state it records and all history before it.<a href="#section-3.4-4.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.4-4.7">
@@ -2225,7 +2229,8 @@ collections they share. Devices of the same account use their device
 keys; devices of different accounts use their accounts' virtual client
 keys, so that neither learns which of the other's devices it is
 talking to.<a href="#section-3.8-1" class="pilcrow">¶</a></p>
-<p id="section-3.8-2">Because revisions are signed and objects are content-addressed, data
+<p id="section-3.8-2">Because revisions are authenticated end to end and objects are
+content-addressed, data
 received from a peer is as trustworthy as data received from a
 gateway. Direct connections reduce latency and gateway bandwidth; the
 order of Commits still comes from the home gateway.<a href="#section-3.8-2" class="pilcrow">¶</a></p>
@@ -2553,16 +2558,38 @@ names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a 
         <h3 id="name-authenticity-of-revisions">
 <a href="#section-4.8" class="section-number selfRef">4.8. </a><a href="#name-authenticity-of-revisions" class="section-name selfRef">Authenticity of Revisions</a>
         </h3>
-<p id="section-4.8-1">Each revision is signed by the virtual client of the account that
-wrote it, and names that account. Devices accept a revision only if
-the account had the writer role in the epoch the revision names.
-Gateways perform the same check before storing a revision, to keep
-non-writers from consuming storage, but devices do not rely on it: a
-reader cannot write, even with the help of a malicious gateway. Other
-accounts cannot tell which device wrote a revision.<a href="#section-4.8-1" class="pilcrow">¶</a></p>
-<p id="section-4.8-2">Object hashes chain from each revision through its trees to its
-blobs, and through its parents to all earlier revisions. Verifying a
-revision's signature therefore authenticates everything it references.<a href="#section-4.8-2" class="pilcrow">¶</a></p>
+<p id="section-4.8-1">Revisions are authenticated with a symmetric key that only writers
+hold, not with signatures. Each collection has a writer secret, known
+to the virtual clients of its writers and administrators. In each
+epoch, the writer key is derived from the writer secret and the MLS
+exporter, so it changes with every epoch and is unknown to readers. A
+revision names the account that wrote it and carries a message
+authentication code under the writer key of the epoch it names.
+Devices accept a revision only if this code is valid.<a href="#section-4.8-1" class="pilcrow">¶</a></p>
+<p id="section-4.8-2">An administrator replaces the writer secret whenever an account that
+remains a member loses the writer role, and sends it to each writer
+encrypted to that writer's leaf in the same Commit; new writers receive
+the current writer secret the same way. Accounts that leave the
+collection, and devices removed from an account, lose access to the
+writer key through MLS, since they cannot derive later exporter
+secrets.<a href="#section-4.8-2" class="pilcrow">¶</a></p>
+<p id="section-4.8-3">Gateways cannot check these codes. Instead, once per epoch, a writer's
+virtual client signs a write authorization for the collection, which
+its gateway presents to the home gateway with the revisions the
+account writes in that epoch. The home gateway checks the
+authorization against the access list before storing revisions. This
+keeps non-writers from consuming storage, but devices do not rely on
+it: a reader cannot write, even with the help of a malicious gateway.<a href="#section-4.8-3" class="pilcrow">¶</a></p>
+<p id="section-4.8-4">Members therefore know that a revision was written by a writer of the
+collection, and which account it names, but writers can attribute a
+revision to another writer, and a revision proves nothing to anyone
+outside the collection (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>). Schemas that need
+non-repudiation can additionally require a signature on each revision,
+as public collections do (<a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.8-4" class="pilcrow">¶</a></p>
+<p id="section-4.8-5">Object hashes chain from each revision through its trees to its
+blobs, and through its parents to all earlier revisions.
+Authenticating a revision therefore authenticates everything it
+references.<a href="#section-4.8-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="pq">
@@ -2570,38 +2597,36 @@ revision's signature therefore authenticates everything it references.<a href="#
         <h3 id="name-post-quantum-security">
 <a href="#section-4.9" class="section-number selfRef">4.9. </a><a href="#name-post-quantum-security" class="section-name selfRef">Post-Quantum Security</a>
         </h3>
-<p id="section-4.9-1">Encove protects confidentiality against a future quantum computer from
-the start:<a href="#section-4.9-1" class="pilcrow">¶</a></p>
+<p id="section-4.9-1">Encove protects both confidentiality and authentication against a
+future quantum computer from the start:<a href="#section-4.9-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.9-2.1">
             <p id="section-4.9-2.1.1">The transport uses a hybrid post-quantum key exchange.<a href="#section-4.9-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.9-2.2">
-            <p id="section-4.9-2.2.1">Collections use an MLS cipher suite with a hybrid post-quantum key
-encapsulation mechanism <span>[<a href="#I-D.ietf-mls-pq-ciphersuites" class="cite xref">I-D.ietf-mls-pq-ciphersuites</a>]</span>. That
-document notes that suites combining a post-quantum KEM with a
-traditional signature algorithm provide post-quantum
-confidentiality, but not full post-quantum security.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-4.9-2.2.1">Collections use MLS cipher suites with a hybrid post-quantum key
+encapsulation mechanism and post-quantum signatures
+<span>[<a href="#I-D.ietf-mls-pq-ciphersuites" class="cite xref">I-D.ietf-mls-pq-ciphersuites</a>]</span>.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.9-2.3">
             <p id="section-4.9-2.3.1">Sealed delivery uses HPKE with a hybrid post-quantum KEM.<a href="#section-4.9-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.9-2.4">
-            <p id="section-4.9-2.4.1">Virtual clients and SlimMLS keep the resulting MLS groups and
-messages small enough for collections of a thousand accounts
-(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, <a href="#slim" class="auto internal xref">Section 4.5</a>).<a href="#section-4.9-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.9-2.4.1">Every signature, in MLS and outside it, uses a post-quantum
+signature algorithm.<a href="#section-4.9-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.9-2.5">
             <p id="section-4.9-2.5.1">Symmetric keys and hashes are 256 bits.<a href="#section-4.9-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.9-3">Authentication initially relies on traditional signatures. An attacker
-with a quantum computer could then impersonate devices, but could not
-decrypt data recorded earlier. Signal deployed post-quantum protection
-in the same order <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>. Post-quantum signatures can be introduced
-through new MLS cipher suites; because every revision is signed and
-these signatures are large, ways to amortize them are under
-consideration (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-4.9-3" class="pilcrow">¶</a></p>
+<p id="section-4.9-3">Post-quantum keys and signatures are large, so Encove keeps them off
+the common path. Virtual clients and SlimMLS keep MLS groups and
+messages small (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, <a href="#slim" class="auto internal xref">Section 4.5</a>), and revisions, the
+most frequent objects, are authenticated with symmetric keys, so a
+writer signs once per epoch rather than once per revision
+(<a href="#signatures" class="auto internal xref">Section 4.8</a>). Signatures remain on objects that change rarely:
+device lists, cove membership lists, directory entries, and log tree
+heads.<a href="#section-4.9-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="agility">
@@ -2634,40 +2659,48 @@ subject to its history policy (<a href="#history" class="auto internal xref">Sec
         <dd class="break"></dd>
 <dt id="section-5-2.3">Integrity and authenticity:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.4">
-          <p id="section-5-2.4.1">Every revision is attributable to an account with the writer role,
-and any modification of a revision or of an object it references is
-detected, regardless of which party served it.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.4.1">Every revision is verifiably written by an account with the writer
+role, and any modification of a revision or of an object it
+references is detected, regardless of which party served it.
+Attribution to a particular writer relies on writers not
+impersonating each other (<a href="#signatures" class="auto internal xref">Section 4.8</a>).<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-5-2.5">Access control:</dt>
+<dt id="section-5-2.5">Deniability:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.6">
-          <p id="section-5-2.6.1">Only accounts on a collection's access list can be members of its
+          <p id="section-5-2.6.1">A revision does not prove to anyone outside its collection which
+account wrote it.<a href="#section-5-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.7">Access control:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.8">
+          <p id="section-5-2.8.1">Only accounts on a collection's access list can be members of its
 MLS group, only revisions from writers are accepted, and only
 administrators can change the access list. Member devices enforce
-these rules themselves, so they hold against a malicious gateway.<a href="#section-5-2.6.1" class="pilcrow">¶</a></p>
+these rules themselves, so they hold against a malicious gateway.<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-5-2.7">Membership agreement:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-2.8">
-          <p id="section-5-2.8.1">All members agree on the access list and the membership of a
+<dt id="section-5-2.9">Membership agreement:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.10">
+          <p id="section-5-2.10.1">All members agree on the access list and the membership of a
 collection in each epoch, as provided by MLS. Members can verify
 that each leaf belongs to the account it claims, and each account's
-devices agree on which devices operate its virtual client.<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
+devices agree on which devices operate its virtual client.<a href="#section-5-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-5-2.9">Post-compromise security:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-2.10">
-          <p id="section-5-2.10.1">After a compromised device is removed from its account, and the
+<dt id="section-5-2.11">Post-compromise security:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.12">
+          <p id="section-5-2.12.1">After a compromised device is removed from its account, and the
 account has updated its leaf in a collection, the attacker cannot
 read data written to that collection afterwards or write data as
 the account. The same holds after a device that is no longer
 compromised updates its keys in the account collection and the
-account's leaf in that collection.<a href="#section-5-2.10.1" class="pilcrow">¶</a></p>
+account's leaf in that collection.<a href="#section-5-2.12.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-5-2.11">Fork and rollback detection:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-2.12">
-          <p id="section-5-2.12.1">Each device remembers the heads it has seen. A gateway cannot show a
+<dt id="section-5-2.13">Fork and rollback detection:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.14">
+          <p id="section-5-2.14.1">Each device remembers the heads it has seen. A gateway cannot show a
 device an earlier state without detection, because the heads the
 device remembers must be ancestors of any state it is shown. A
 gateway can withhold revisions from some devices, but once one of
@@ -2675,12 +2708,12 @@ those devices receives a revision that descends from a withheld one,
 the gateway must supply the withheld revision or be detected.
 Devices that exchange revisions, directly or through another
 gateway, therefore detect a fork. This is fork consistency in the
-sense of <span>[<a href="#SUNDR" class="cite xref">SUNDR</a>]</span>.<a href="#section-5-2.12.1" class="pilcrow">¶</a></p>
+sense of <span>[<a href="#SUNDR" class="cite xref">SUNDR</a>]</span>.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-5-2.13">Bounded metadata:</dt>
-        <dd style="margin-left: 1.5em" id="section-5-2.14">
-          <p id="section-5-2.14.1">Gateways learn only the metadata listed in <a href="#metadata" class="auto internal xref">Section 7</a>.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
+<dt id="section-5-2.15">Bounded metadata:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.16">
+          <p id="section-5-2.16.1">Gateways learn only the metadata listed in <a href="#metadata" class="auto internal xref">Section 7</a>.<a href="#section-5-2.16.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -2884,8 +2917,8 @@ home gateway (<a href="#migration" class="auto internal xref">Section 3.7</a>).<
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Malicious member</td>
-              <td class="text-left" rowspan="1" colspan="1">Read what the history policy allows; write revisions as a writer; grant access as an administrator</td>
-              <td class="text-left" rowspan="1" colspan="1">Forge other members' revisions; erase history within the retention period; give members different plaintexts for one object</td>
+              <td class="text-left" rowspan="1" colspan="1">Read what the history policy allows; write revisions as a writer, attributing them to any writer; grant access as an administrator</td>
+              <td class="text-left" rowspan="1" colspan="1">Write revisions as a reader; erase history within the retention period; give members different plaintexts for one object</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Removed member</td>
@@ -2904,8 +2937,8 @@ home gateway (<a href="#migration" class="auto internal xref">Section 3.7</a>).<
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Future quantum adversary</td>
-              <td class="text-left" rowspan="1" colspan="1">Impersonate devices, until post-quantum signatures are used</td>
-              <td class="text-left" rowspan="1" colspan="1">Decrypt recorded traffic or stored data</td>
+              <td class="text-left" rowspan="1" colspan="1">Nothing beyond a classical adversary, if the post-quantum algorithms hold</td>
+              <td class="text-left" rowspan="1" colspan="1">Decrypt recorded traffic or stored data; impersonate devices</td>
             </tr>
           </tbody>
         </table>
@@ -3018,7 +3051,7 @@ move to another gateway.<a href="#section-6.5-2.5.1" class="pilcrow">¶</a></p>
             <td class="text-left" rowspan="1" colspan="1">It serves those devices; others see one virtual client per account</td>
           </tr>
           <tr>
-            <td class="text-left" rowspan="1" colspan="1">Account that signed each revision</td>
+            <td class="text-left" rowspan="1" colspan="1">Account that wrote each revision</td>
             <td class="text-left" rowspan="1" colspan="1">Yes</td>
             <td class="text-left" rowspan="1" colspan="1">Needed to enforce write access</td>
           </tr>
@@ -3504,27 +3537,44 @@ Padding object sizes and encrypting all names inside trees limit what
 the shape reveals.<a href="#appendix-A.4-5" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="rationale-mls">
+<div id="rationale-deniability">
 <section id="appendix-A.5">
-        <h3 id="name-mls-for-key-agreement-only">
-<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-mls-for-key-agreement-only" class="section-name selfRef">MLS for Key Agreement Only</a>
+        <h3 id="name-deniable-revisions">
+<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-deniable-revisions" class="section-name selfRef">Deniable Revisions</a>
         </h3>
-<p id="appendix-A.5-1">Sending collection data as MLS application messages would tie its
+<p id="appendix-A.5-1">Signing every revision would give non-repudiation: anyone holding a
+revision could prove which account wrote it. That is useful for some
+records, but harmful when a mailbox or chat leaks, and post-quantum
+signatures would add several kilobytes to every write, many of which
+are smaller than that. Authenticating revisions with a key that only
+writers hold keeps readers from writing and keeps revisions small and
+deniable. Its cost is that writers can impersonate each other within a
+collection. A symmetric key cannot provide both deniability and
+attribution among writers; Encove chooses deniability, and lets schemas
+that need non-repudiation require signatures.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="rationale-mls">
+<section id="appendix-A.6">
+        <h3 id="name-mls-for-key-agreement-only">
+<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-mls-for-key-agreement-only" class="section-name selfRef">MLS for Key Agreement Only</a>
+        </h3>
+<p id="appendix-A.6-1">Sending collection data as MLS application messages would tie its
 readability to the epoch in which it was sent, while synchronized data
 must remain readable by future devices. Encove uses MLS for membership
-and key agreement, and derives longer-lived storage keys from it.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
+and key agreement, and derives longer-lived storage keys from it.<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="rationale-home">
-<section id="appendix-A.6">
+<section id="appendix-A.7">
         <h3 id="name-one-home-gateway-per-cove">
-<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-one-home-gateway-per-cove" class="section-name selfRef">One Home Gateway per Cove</a>
+<a href="#appendix-A.7" class="section-number selfRef">A.7. </a><a href="#name-one-home-gateway-per-cove" class="section-name selfRef">One Home Gateway per Cove</a>
         </h3>
-<p id="appendix-A.6-1">Ordering Commits requires a single authority per group or a consensus
+<p id="appendix-A.7-1">Ordering Commits requires a single authority per group or a consensus
 protocol between gateways. A single home gateway per cove, as in MIMI,
 is simpler and keeps a cove's collections together; its cost is that
 the home gateway can block membership changes, which moving the cove
-remedies (<a href="#migration" class="auto internal xref">Section 3.7</a>).<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
+remedies (<a href="#migration" class="auto internal xref">Section 3.7</a>).<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3571,9 +3621,11 @@ relying on federated always-online gateways.<a href="#appendix-B-1.8.1" class="p
         <dd class="break"></dd>
 <dt id="appendix-B-1.9">Signal:</dt>
         <dd style="margin-left: 1.5em" id="appendix-B-1.10">
-          <p id="appendix-B-1.10.1">Signal's phased introduction of post-quantum key agreement, first
-for session setup and later for the ratchet <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>, informs the
-post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.9</a>.<a href="#appendix-B-1.10.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-1.10.1">Signal introduced post-quantum key agreement in phases, first for
+session setup and later for the ratchet <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>, while keeping
+authentication traditional. Encove adopts post-quantum
+authentication from the start (<a href="#pq" class="auto internal xref">Section 4.9</a>), and shares Signal's
+preference for deniability (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>).<a href="#appendix-B-1.10.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -3603,16 +3655,10 @@ that needs revision. How partial members combine with virtual clients
 and SlimMLS has not been specified or analyzed.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.5">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Whether to amortize post-quantum signatures, which take several
-kilobytes each, for example by signing batches of revisions.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.7">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.6.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
