@@ -398,11 +398,14 @@ create collections. Cove membership determines who can be given access
 to collections, which collections an account can join without an
 invitation ({{access}}), and who uses the cove's resources.
 
-The cove's membership list, including its administrators and its
-policy, is signed by a cove administrator at each change, starting from the
-account that created the cove. Each version names the one it replaces,
-so devices can verify the list and treat an earlier version as a
-rollback, as they do for revisions ({{security-goals}}).
+The cove's membership list, including its administrators, its policy,
+and its home gateway, is signed by a cove administrator at each change,
+starting from the account that created the cove. Each version names
+the one it replaces, so devices can verify the list and treat an
+earlier version as a rollback, as they do for revisions
+({{security-goals}}). A cove is identified by the hash of the first
+version of its list, so its identity does not depend on where it is
+hosted ({{migration}}).
 
 A collection belongs to exactly one cove and is the unit of access,
 encryption, and history. Its access list names the member accounts
@@ -658,6 +661,32 @@ Gateways for a domain are discovered through DNS service binding
 (SVCB) records {{RFC9460}}. Gateway-to-gateway sessions use the same
 protocol as device-to-gateway sessions, with WebPKI certificates on
 both sides.
+
+## Moving a Cove {#migration}
+
+A cove moves to a new home gateway when a cove administrator signs a
+version of its membership list that names the new home ({{hierarchy}}).
+Gateways of members follow the new home as soon as they see that
+version, and devices verify it like any other version of the list, so
+the old home can neither block a move nor fake one.
+
+When the old home cooperates, the new home copies the cove's objects,
+fetching any it does not yet hold from the old home on demand. Each
+collection is handed over at an epoch boundary: the old home stops
+accepting Commits for the collection, the new home accepts the Commit
+for the next epoch, and the old home forwards anything that reaches it
+late. Revisions keep flowing throughout, and Commits pause only for the
+handover, so members need not coordinate downtime.
+
+When the old home does not cooperate, for example because it has
+failed or refuses Commits, administrators move the cove without it.
+The new home rebuilds the cove's data from what devices and gateways
+of members still hold; data that only the old home held is lost, so
+clients can warn about collections that no device synchronizes in
+full. Until every member's gateway has seen the move, the old home may
+still accept Commits, forking a collection's epochs. Devices that
+followed the old home rejoin the collection on the new home with an
+external Commit ({{groups}}).
 
 ## Direct Device Connections {#direct}
 
@@ -1115,7 +1144,7 @@ Withholding, forks, and rollbacks are detected as described under fork
 and rollback detection in {{security-goals}}. A gateway that refuses
 Commits blocks membership changes; devices detect this when their
 Commit is not accepted, and the remedy is to move the cove to another
-home gateway ({{open-issues}}).
+home gateway ({{migration}}).
 
 ## Summary {#threat-summary}
 
@@ -1228,9 +1257,8 @@ Key transparency:
 
 Migration:
 : An account can move to another gateway by publishing new discovery
-  records and transferring its ciphertext. Moving a cove to another
-  home gateway requires coordination with the gateways of its members
-  ({{open-issues}}).
+  records and transferring its ciphertext. A cove moves to another home
+  gateway as described in {{migration}}.
 
 Self-hosting:
 : Running a gateway requires a domain, a WebPKI certificate for it,
@@ -1484,7 +1512,8 @@ and key agreement, and derives longer-lived storage keys from it.
 Ordering Commits requires a single authority per group or a consensus
 protocol between gateways. A single home gateway per cove, as in MIMI,
 is simpler and keeps a cove's collections together; its cost is that
-the home gateway can block membership changes.
+the home gateway can block membership changes, which moving the cove
+remedies ({{migration}}).
 
 
 # Relationship to Other Work {#related}
@@ -1522,10 +1551,6 @@ Signal:
 
 
 # Open Issues {#open-issues}
-
-Home migration:
-: How a cove moves to a new home gateway without coordinated downtime
-  for its members.
 
 Key transparency deployment:
 : Whether each gateway runs its own log or several share one, and what
