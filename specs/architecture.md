@@ -575,6 +575,14 @@ they contain, not on the order of the changes that produced them. Two
 devices that reach the same state therefore produce the same trees,
 which keeps merges cheap and deduplication effective.
 
+Records are encoded deterministically for the same reason: a record
+always produces the same bytes. Their encoding also lets a device
+preserve fields it does not understand when it merges, so that an
+older client does not discard data written by a newer one. Schemas
+reuse existing standard data models where they exist, such as those
+of JMAP {{RFC8620}}. The concrete encodings are left to the protocol
+and schema documents.
+
 {{rationale-revisions}} explains why Encove uses a revision graph, and
 why gateways accept concurrent heads by default and leave linear
 history to the schema.
@@ -1661,10 +1669,6 @@ Maturity of MLS extensions:
   that needs revision. Neither how partial members combine with virtual
   clients and SlimMLS, nor how devices hand over a virtual client's
   state through snapshots ({{virtual-clients}}), has been analyzed.
-
-Record encoding:
-: Whether schemas use deterministic CBOR, TLS presentation language,
-  or the JSON data models of JMAP.
 
 
 # Acknowledgments
