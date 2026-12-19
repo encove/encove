@@ -2381,24 +2381,41 @@ tell which device acted, or how many devices the account has.<a href="#section-4
 <p id="section-4.3-2">The virtual clients draft expects every emulator client to process
 every group. Encove instead lets a device process the handshake
 messages of only the collections it synchronizes, so that a phone does
-not track every collection its user can access. A device that starts
-synchronizing a collection obtains the virtual client's current state
-for it from another device of the account through the account
-collection, as the draft describes for new emulator clients. If no
-device of the account holds that state, the device rejoins the
-collection with an external Commit (<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-4.3-2" class="pilcrow">¶</a></p>
-<p id="section-4.3-3">Adding a device to an account is a Commit in the account collection
+not track every collection its user can access. The account's devices
+share the work instead:<a href="#section-4.3-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.3-3.1">
+            <p id="section-4.3-3.1.1">Devices that track a collection periodically write a snapshot of the
+virtual client's state for it, including the storage keys of each
+epoch, to the account collection.<a href="#section-4.3-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.3-3.2">
+            <p id="section-4.3-3.2.1">A device that starts synchronizing a collection loads the latest
+snapshot and replays the Commits since then, which the home gateway
+retains for a limited period. Only if the snapshot is older than
+that does the device rejoin the collection with an external Commit
+(<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-4.3-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.3-3.3">
+            <p id="section-4.3-3.3.1">Clients ensure that at least one device of the account, typically
+one that is often online, tracks every collection, and warn the user
+if none does. Otherwise, under history from joining (<a href="#history" class="auto internal xref">Section 4.6</a>),
+the account could lose access to records written while no device
+tracked the collection.<a href="#section-4.3-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.3-4">Adding a device to an account is a Commit in the account collection
 only. Removing one takes more work: the remaining devices remove it
 from the account collection, update the virtual client's leaf in every
 collection the account belongs to (rejoining those whose state no
 remaining device holds), and replace the KeyPackages the account has
 published. Until those updates are complete, the removed device can
 still read new data in the collections not yet updated
-(<a href="#security-considerations" class="auto internal xref">Section 9</a>).<a href="#section-4.3-3" class="pilcrow">¶</a></p>
-<p id="section-4.3-4">The account's gateway hosts the account collection, so it validates
+(<a href="#security-considerations" class="auto internal xref">Section 9</a>).<a href="#section-4.3-4" class="pilcrow">¶</a></p>
+<p id="section-4.3-5">The account's gateway hosts the account collection, so it validates
 changes to an account's devices against its signed device list, just
 as home gateways validate changes to a collection's membership against
-its access list.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
+its access list.<a href="#section-4.3-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="recovery">
@@ -3191,7 +3208,8 @@ devices have updated the account's leaf in a collection, the removed
 device can still read data written to it.<a href="#section-9-8" class="pilcrow">¶</a></p>
 <p id="section-9-9">Forward secrecy for a collection is bounded by the slowest device that
 synchronizes it. Devices that skip a collection's handshake messages
-hold none of its epoch secrets, so they do not hold back its forward
+hold none of its epoch secrets beyond the snapshots in the account
+collection (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), so they do not hold back its forward
 secrecy.<a href="#section-9-9" class="pilcrow">¶</a></p>
 <p id="section-9-10">With SlimMLS, MLS structures bind large objects through hash
 references, so the binding is only as strong as the hash function's
@@ -3637,28 +3655,20 @@ preference for deniability (<a href="#rationale-deniability" class="auto interna
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Selective emulation:</dt>
+        <dt id="appendix-C-1.1">Maturity of MLS extensions:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">The virtual clients draft expects every emulator client to process
-every group. Encove lets devices skip collections they do not
-synchronize, and obtain a collection's state from another device when
-they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.3">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">Virtual clients is a working group draft; SlimMLS is an individual
+          <p id="appendix-C-1.2.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
 both, and on partial MLS for large collections, a working group draft
-that needs revision. How partial members combine with virtual clients
-and SlimMLS has not been specified or analyzed.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+that needs revision. Neither how partial members combine with virtual
+clients and SlimMLS, nor how devices hand over a virtual client's
+state through snapshots (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), has been analyzed.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+<dt id="appendix-C-1.3">Record encoding:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
+          <p id="appendix-C-1.4.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
