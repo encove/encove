@@ -823,12 +823,24 @@ tell which device acted, or how many devices the account has.
 The virtual clients draft expects every emulator client to process
 every group. Encove instead lets a device process the handshake
 messages of only the collections it synchronizes, so that a phone does
-not track every collection its user can access. A device that starts
-synchronizing a collection obtains the virtual client's current state
-for it from another device of the account through the account
-collection, as the draft describes for new emulator clients. If no
-device of the account holds that state, the device rejoins the
-collection with an external Commit ({{groups}}).
+not track every collection its user can access. The account's devices
+share the work instead:
+
+* Devices that track a collection periodically write a snapshot of the
+  virtual client's state for it, including the storage keys of each
+  epoch, to the account collection.
+
+* A device that starts synchronizing a collection loads the latest
+  snapshot and replays the Commits since then, which the home gateway
+  retains for a limited period. Only if the snapshot is older than
+  that does the device rejoin the collection with an external Commit
+  ({{groups}}).
+
+* Clients ensure that at least one device of the account, typically
+  one that is often online, tracks every collection, and warn the user
+  if none does. Otherwise, under history from joining ({{history}}),
+  the account could lose access to records written while no device
+  tracked the collection.
 
 Adding a device to an account is a Commit in the account collection
 only. Removing one takes more work: the remaining devices remove it
@@ -1379,7 +1391,8 @@ device can still read data written to it.
 
 Forward secrecy for a collection is bounded by the slowest device that
 synchronizes it. Devices that skip a collection's handshake messages
-hold none of its epoch secrets, so they do not hold back its forward
+hold none of its epoch secrets beyond the snapshots in the account
+collection ({{virtual-clients}}), so they do not hold back its forward
 secrecy.
 
 With SlimMLS, MLS structures bind large objects through hash
@@ -1641,19 +1654,13 @@ Signal:
 
 # Open Issues {#open-issues}
 
-Selective emulation:
-: The virtual clients draft expects every emulator client to process
-  every group. Encove lets devices skip collections they do not
-  synchronize, and obtain a collection's state from another device when
-  they start ({{virtual-clients}}). This needs specification and
-  analysis.
-
 Maturity of MLS extensions:
 : Virtual clients is a working group draft; SlimMLS is an individual
   draft that has not yet been formally analyzed. Encove depends on
   both, and on partial MLS for large collections, a working group draft
-  that needs revision. How partial members combine with virtual clients
-  and SlimMLS has not been specified or analyzed.
+  that needs revision. Neither how partial members combine with virtual
+  clients and SlimMLS, nor how devices hand over a virtual client's
+  state through snapshots ({{virtual-clients}}), has been analyzed.
 
 Record encoding:
 : Whether schemas use deterministic CBOR, TLS presentation language,
