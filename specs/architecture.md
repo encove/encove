@@ -385,7 +385,8 @@ to collections, which collections an account can join without an
 invitation ({{access}}), and who uses the cove's resources.
 
 The cove's membership list, including its administrators, its policy,
-and its home gateway, is signed by a cove administrator at each change,
+its home gateway, and the version of its data structures
+({{agility}}), is signed by a cove administrator at each change,
 starting from the account that created the cove. Each version names
 the one it replaces, so devices can verify the list and treat an
 earlier version as a rollback, as they do for revisions
@@ -576,12 +577,11 @@ devices that reach the same state therefore produce the same trees,
 which keeps merges cheap and deduplication effective.
 
 Records are encoded deterministically for the same reason: a record
-always produces the same bytes. Their encoding also lets a device
-preserve fields it does not understand when it merges, so that an
-older client does not discard data written by a newer one. Schemas
-reuse existing standard data models where they exist, such as those
-of JMAP {{RFC8620}}. The concrete encodings are left to the protocol
-and schema documents.
+always produces the same bytes. Schemas reuse existing standard data
+models where they exist, such as those of JMAP {{RFC8620}}. The
+concrete encodings are left to the protocol and schema documents, and
+a collection moves to a new encoding or schema version as a whole
+({{agility}}).
 
 {{rationale-revisions}} explains why Encove uses a revision graph, and
 why gateways accept concurrent heads by default and leave linear
@@ -612,6 +612,37 @@ The transport is QUIC {{RFC9000}}, using a hybrid post-quantum key
 exchange. Gateways authenticate with WebPKI certificates for their
 domain. Devices authenticate to their own gateway with their device
 keys, bound to the transport connection.
+
+## Versioning and Agility {#agility}
+
+Each layer moves to new versions of its formats and algorithms
+independently, so that a cove can adopt them without a flag day:
+
+Connections:
+: Devices and gateways, and gateways among themselves, negotiate the
+  protocol version and algorithms of each connection when they
+  establish it.
+
+Cove-wide data:
+: The cove's signed membership list names the version of the cove's
+  own data structures: the list itself, the cove's policy, and its
+  directory entries ({{hierarchy}}). Cove administrators move the cove
+  to a new version by signing a version of the list that names it.
+
+Collections:
+: Each collection's group context names its version: its MLS cipher
+  suite, the formats and algorithms of its objects, and the version of
+  its schema ({{groups}}). Administrators move a collection to a new
+  version with a Commit, reinitializing its MLS group when the cipher
+  suite changes. Objects carry the identifiers of the formats and
+  algorithms that produced them, so revisions written under earlier
+  versions remain readable.
+
+A device writes cove-wide data or a collection only in a version it
+supports, so a device that has not been updated cannot discard data
+in a newer format; it can still read objects written in versions it
+supports. Extension points are exercised from the first release with
+reserved values, to avoid the ossification described in {{RFC9170}}.
 
 ## Gateways and Federation {#federation}
 
@@ -803,7 +834,8 @@ leaving an account do not change the membership of its collections
 ({{virtual-clients}}).
 
 The access list, together with the collection's update mode
-({{data-model}}) and history policy ({{history}}), is carried in an
+({{data-model}}), history policy ({{history}}), and version
+({{agility}}), is carried in an
 extension of the MLS group context, so all members agree on them, and
 changing them is a Commit like any other. Members and gateways accept such a Commit only from an
 administrator.
@@ -1062,13 +1094,6 @@ writer signs once per epoch rather than once per revision
 ({{signatures}}). Signatures remain on objects that change rarely:
 device lists, cove membership lists, directory entries, and log tree
 heads.
-
-## Algorithm Agility {#agility}
-
-The MLS cipher suite is fixed per collection, and objects carry the
-identifiers of the algorithms used to protect them. Extension points
-are exercised from the first release with reserved values, to avoid
-the ossification described in {{RFC9170}}.
 
 
 # Security Goals {#security-goals}
