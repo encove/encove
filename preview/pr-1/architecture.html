@@ -1751,7 +1751,8 @@ file, stored in trees and blobs.<a href="#section-2-3.30.1" class="pilcrow">¶</
 <dt id="section-2-3.31">Schema:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.32">
           <p id="section-2-3.32.1">A specification of record types and their merge rules for one
-application.<a href="#section-2-3.32.1" class="pilcrow">¶</a></p>
+application, including whether collections that use it allow
+concurrent heads.<a href="#section-2-3.32.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.33">Inbox:</dt>
@@ -1994,27 +1995,37 @@ in one exchange, as a git server does. A device can leave out large
 blobs and fetch them when needed.<a href="#section-3.4-4.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.4-4.4">
-            <p id="section-3.4-4.4.1">Writes never conflict at the gateway. A gateway accepts any revision
-from a writer whose referenced objects it holds, so concurrent writes
-produce several heads. A device that sees several heads merges them
-in its next revision, which names all of them as parents. Merges
-follow the rules of each schema, typically conflict-free replicated
-data types, and do not depend on the order in which changes arrived.<a href="#section-3.4-4.4.1" class="pilcrow">¶</a></p>
+            <p id="section-3.4-4.4.1">By default, writes never conflict at the gateway. A gateway accepts
+any revision from a writer whose referenced objects it holds, so
+concurrent writes produce several heads. A device that sees several
+heads merges them in its next revision, which names all of them as
+parents. Merges follow the rules of each schema, typically
+conflict-free replicated data types, and do not depend on the order
+in which changes arrived.<a href="#section-3.4-4.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.4-4.5">
-            <p id="section-3.4-4.5.1">History is tamper-evident. The hash of a revision covers its parents
-and its root tree, so a valid signature on a revision authenticates
-both the state it records and all history before it.<a href="#section-3.4-4.5.1" class="pilcrow">¶</a></p>
+            <p id="section-3.4-4.5.1">A schema whose data does not merge well can instead require linear
+history. The home gateway then accepts a revision only if its parent
+is the current head, as a git server does, and a writer that loses a
+race fetches the new head and writes again. Each collection's update
+mode, concurrent or linear, follows from its schema and is recorded
+with its access list (<a href="#groups" class="auto internal xref">Section 4.2</a>), so that members and gateways
+agree on it.<a href="#section-3.4-4.5.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.4-4.6">
-            <p id="section-3.4-4.6.1">Large data is split into chunks at content-defined boundaries, so an
-edit to a large file transfers only the chunks that changed.<a href="#section-3.4-4.6.1" class="pilcrow">¶</a></p>
+            <p id="section-3.4-4.6.1">History is tamper-evident. The hash of a revision covers its parents
+and its root tree, so a valid signature on a revision authenticates
+both the state it records and all history before it.<a href="#section-3.4-4.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.4-4.7">
-            <p id="section-3.4-4.7.1">Gateways reclaim storage without reading it. A collection's
+            <p id="section-3.4-4.7.1">Large data is split into chunks at content-defined boundaries, so an
+edit to a large file transfers only the chunks that changed.<a href="#section-3.4-4.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.8">
+            <p id="section-3.4-4.8.1">Gateways reclaim storage without reading it. A collection's
 retention policy sets how long revisions are kept; gateways drop
 older revisions, keep the state that the remaining revisions record,
-and reclaim objects that none of them reaches.<a href="#section-3.4-4.7.1" class="pilcrow">¶</a></p>
+and reclaim objects that none of them reaches.<a href="#section-3.4-4.8.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-3.4-5">Trees are structured so that their shape depends only on the records
@@ -2022,7 +2033,8 @@ they contain, not on the order of the changes that produced them. Two
 devices that reach the same state therefore produce the same trees,
 which keeps merges cheap and deduplication effective.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
 <p id="section-3.4-6"><a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a> explains why Encove uses a revision graph, and
-why gateways accept concurrent heads rather than serializing writes.<a href="#section-3.4-6" class="pilcrow">¶</a></p>
+why gateways accept concurrent heads by default and leave linear
+history to the schema.<a href="#section-3.4-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="layers">
@@ -2220,7 +2232,8 @@ the access list.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
 (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-2" class="pilcrow">¶</a></p>
-<p id="section-4.2-3">The access list is carried in an extension of the MLS group context,
+<p id="section-4.2-3">The access list, together with the collection's update mode
+(<a href="#data-model" class="auto internal xref">Section 3.4</a>), is carried in an extension of the MLS group context,
 so all members agree on it, and changing it is a Commit like any
 other. Members and gateways accept such a Commit only from an
 administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
@@ -2613,15 +2626,19 @@ all of them, including a Commit that removes a compromised account
 or updates an account's leaf after one of its devices was removed;<a href="#section-6.2-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.2-2.4">
-            <p id="section-6.2-2.4.1">admit accounts to a cove it hosts, which grants them no access to
-any collection;<a href="#section-6.2-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-6.2-2.4.1">in a collection with linear history, decide which of several
+concurrent revisions is accepted, or reject all of them;<a href="#section-6.2-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.2-2.5">
-            <p id="section-6.2-2.5.1">substitute identity keys or device lists when other accounts look
-them up; and<a href="#section-6.2-2.5.1" class="pilcrow">¶</a></p>
+            <p id="section-6.2-2.5.1">admit accounts to a cove it hosts, which grants them no access to
+any collection;<a href="#section-6.2-2.5.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.2-2.6">
-            <p id="section-6.2-2.6.1">observe the metadata in <a href="#metadata" class="auto internal xref">Section 7</a>.<a href="#section-6.2-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-6.2-2.6.1">substitute identity keys or device lists when other accounts look
+them up; and<a href="#section-6.2-2.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-2.7">
+            <p id="section-6.2-2.7.1">observe the metadata in <a href="#metadata" class="auto internal xref">Section 7</a>.<a href="#section-6.2-2.7.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-6.2-3">A malicious gateway cannot:<a href="#section-6.2-3" class="pilcrow">¶</a></p>
@@ -3261,21 +3278,32 @@ a new device start from the current state without replaying or
 compacting history. Comparing heads tells two parties what differs.
 The hash graph provides integrity, history, and merging through one
 mechanism.<a href="#appendix-A.4-1" class="pilcrow">¶</a></p>
-<p id="appendix-A.4-2">Gateways accept concurrent heads instead of serializing updates, as a
-git server does with a compare-and-swap on a branch. With up to a
-thousand writers, serialized updates would make writers retry under
-contention, which is costly on mobile networks. The price is that
-devices merge, and merge revisions add to the history. Whether some
-collections should have serialized updates is an open issue
-(<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#appendix-A.4-2" class="pilcrow">¶</a></p>
-<p id="appendix-A.4-3">The main cost of the graph is metadata. Gateways see its shape in order
+<p id="appendix-A.4-2">By default, gateways accept concurrent heads instead of serializing
+updates, as a git server does with a compare-and-swap on a branch.
+With up to a thousand writers, serialized updates would make writers
+retry under contention, which is costly on mobile networks, and no one
+could write while the home gateway is unreachable. The price is that
+devices merge, and merge revisions add to the history.<a href="#appendix-A.4-2" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-3">Some data does not merge well, such as a binary file edited on two
+devices, or a value that must be read and updated atomically. Only the
+schema knows whether its data is of that kind, so the schema decides
+whether a collection uses linear history (<a href="#data-model" class="auto internal xref">Section 3.4</a>). This keeps
+the choice out of the store layer, which treats both modes the same
+apart from the home gateway's check on a revision's parent. In a
+collection with linear history, devices treat two revisions with the
+same parent as a fork, and the home gateway's ability to pick the
+winner of a race adds nothing to its existing ability to delay or drop
+writes (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>). Schemas with concurrent history handle
+conflicts their merge rules cannot resolve within the data, typically
+by keeping every concurrent value and letting the user choose.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-4">The main cost of the graph is metadata. Gateways see its shape in order
 to synchronize and reclaim objects (<a href="#metadata" class="auto internal xref">Section 7</a>): how many objects
 each tree holds and how deep it is, which objects each revision
 changes, and which revisions merge concurrent heads. Combined with
 timing, this can indicate, for example, roughly how many records a
 collection holds and how active its writers are, but not what the
-records contain or what they are called.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
-<p id="appendix-A.4-4">Encove accepts this cost deliberately. Without cleartext references,
+records contain or what they are called.<a href="#appendix-A.4-4" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-5">Encove accepts this cost deliberately. Without cleartext references,
 a gateway could not tell which objects a device is missing, so devices
 would traverse the graph themselves, with a round trip for each level
 of a tree instead of one exchange, which on mobile networks makes
@@ -3284,7 +3312,7 @@ not tell which objects remain reachable, so reclaiming storage would
 need leases that devices renew, and data would linger until every lease
 expired, including leases held by devices that have gone offline.
 Padding object sizes and encrypting all names inside trees limit what
-the shape reveals.<a href="#appendix-A.4-4" class="pilcrow">¶</a></p>
+the shape reveals.<a href="#appendix-A.4-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="rationale-mls">
@@ -3366,84 +3394,77 @@ post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Serialized updates:</dt>
+        <dt id="appendix-C-1.1">History defaults:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Whether home gateways should serialize updates for some collections,
-as a git server does, giving a linear history at the cost of retries
-under concurrent writes.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.2.1">Which history policy shared mailboxes and other shared collections
+should use by default.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.3">History defaults:</dt>
+<dt id="appendix-C-1.3">Cove directory:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">Which history policy shared mailboxes and other shared collections
-should use by default.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.5">Cove directory:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Whether a cove needs shared encrypted state beyond the access lists
+          <p id="appendix-C-1.4.1">Whether a cove needs shared encrypted state beyond the access lists
 of its collections, such as a directory of collections that members
 can browse, and how that scales to an organization larger than a
-collection.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+collection.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.7">Organizational access:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">Whether a cove can require an administrator or escrow device in each
+<dt id="appendix-C-1.5">Organizational access:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.6">
+          <p id="appendix-C-1.6.1">Whether a cove can require an administrator or escrow device in each
 of its collections, as organizations may need for retention and when
-members leave.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
+members leave.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.9">Large audiences:</dt>
+<dt id="appendix-C-1.7">Large audiences:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.8">
+          <p id="appendix-C-1.8.1">How to distribute data to audiences larger than a collection, such as
+the followers of a public feed.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.9">Home migration:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.10">
-          <p id="appendix-C-1.10.1">How to distribute data to audiences larger than a collection, such as
-the followers of a public feed.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.10.1">How a cove moves to a new home gateway without coordinated downtime
+for its members.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.11">Home migration:</dt>
+<dt id="appendix-C-1.11">Key transparency deployment:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.12">
-          <p id="appendix-C-1.12.1">How a cove moves to a new home gateway without coordinated downtime
-for its members.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.12.1">Whether each gateway runs its own log or several share one, and what
+clients verify by default.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.13">Key transparency deployment:</dt>
+<dt id="appendix-C-1.13">Account recovery:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.14">
-          <p id="appendix-C-1.14.1">Whether each gateway runs its own log or several share one, and what
-clients verify by default.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.14.1">Whether to support recovery codes, social recovery, or an escrowed
+key, and with what security properties.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.15">Account recovery:</dt>
+<dt id="appendix-C-1.15">Selective emulation:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.16">
-          <p id="appendix-C-1.16.1">Whether to support recovery codes, social recovery, or an escrowed
-key, and with what security properties.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.17">Selective emulation:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.18">
-          <p id="appendix-C-1.18.1">The virtual clients draft expects every emulator client to process
+          <p id="appendix-C-1.16.1">The virtual clients draft expects every emulator client to process
 every group. Encove lets devices skip collections they do not
 synchronize, and obtain a collection's state from another device when
 they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
+analysis.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.19">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.20">
-          <p id="appendix-C-1.20.1">Virtual clients is a working group draft; SlimMLS is an individual
+<dt id="appendix-C-1.17">Maturity of MLS extensions:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.18">
+          <p id="appendix-C-1.18.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
-both.<a href="#appendix-C-1.20.1" class="pilcrow">¶</a></p>
+both.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.21">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.19">Post-quantum signatures:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.20">
+          <p id="appendix-C-1.20.1">Whether to amortize ML-DSA signatures, which take several kilobytes
+each, for example by signing batches of revisions.<a href="#appendix-C-1.20.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.21">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.22">
-          <p id="appendix-C-1.22.1">Whether to amortize ML-DSA signatures, which take several kilobytes
-each, for example by signing batches of revisions.<a href="#appendix-C-1.22.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.23">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.24">
-          <p id="appendix-C-1.24.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.24.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.22.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.22.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
