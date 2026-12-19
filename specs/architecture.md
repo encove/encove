@@ -38,6 +38,7 @@ informative:
   I-D.ietf-keytrans-architecture:
   I-D.ietf-mls-virtual-clients:
   I-D.robert-mls-slim:
+  I-D.ietf-mls-partial:
   ENCOVE-PROTOCOL:
     title: "The Encove Protocol"
     author:
@@ -476,9 +477,27 @@ Collections are sized for groups of people who share data directly. A
 collection has at most on the order of a thousand member accounts, the
 size of the largest group chats in current messengers. Because each
 account is one virtual client, the collection's MLS group has one leaf
-per account, however many devices each account has. Distribution to
-larger audiences, such as the followers of a public feed, is an open
-issue ({{open-issues}}).
+per account, however many devices each account has.
+
+Two kinds of collection serve larger audiences, with few writers and
+many readers:
+
+Public collections:
+: For content meant for anyone, such as a public feed. The access list
+  and the MLS group name only the collection's writers and
+  administrators, and its revisions, trees, and blobs are stored
+  unencrypted. Revisions are still hashed and signed, so readers can
+  verify who wrote them and detect tampering. Anyone can fetch a public
+  collection, and gateways can cache and relay it freely.
+
+Large collections:
+: For a closed audience larger than a group that shares data directly,
+  such as an announcement channel for a whole organization. Readers
+  join the MLS group as partial members {{I-D.ietf-mls-partial}}, which
+  neither download nor validate the full group state and cannot send
+  Commits; writers and administrators are full members. Removing a
+  reader takes effect at the next epoch, as in any other collection.
+  Each reader's cost still grows with the number of Commits.
 
 The access list and the MLS group therefore name the same accounts
 ({{groups}}). When an account is added to a collection, its virtual
@@ -1154,7 +1173,7 @@ The following threats are not addressed:
 
 | Data | Visible to gateways | Reason |
 |---|---|---|
-| Record content, files, message bodies | No | Encrypted under keys only devices hold |
+| Record content, files, message bodies | No, except in public collections | Encrypted under keys only devices hold |
 | Names of unlisted collections and of records; subjects; titles | No | Inside encrypted trees |
 | Members of each cove | Home gateway | Needed to enforce cove policy |
 | Names and descriptions of listed collections | Home gateway and gateways of members | Cove directory |
@@ -1236,6 +1255,10 @@ An organizational account required by a cove's policy ({{access}})
 can read every collection in the cove, so its compromise exposes all
 of them. Organizations should operate it on few, hardened devices.
 
+Partial members of a large collection ({{access}}) authenticate only
+part of its group state, and depend on full members to keep them up to
+date {{I-D.ietf-mls-partial}}.
+
 Losing every device of an account loses its identity key and all data
 encrypted to it. Any recovery mechanism, such as an escrowed key, is an
 attractive target and needs its own analysis ({{open-issues}}).
@@ -1303,6 +1326,9 @@ correlation through metadata:
 * Listing a collection in the cove directory reveals its name and
   description to the gateways of the cove's members. Collections are
   unlisted by default.
+
+* Fetching a public collection reveals to the gateways involved which
+  accounts follow it ({{access}}).
 
 * Gateways that store a collection see the shape of its revision graph
   and trees, which reveals something about its size and activity
@@ -1467,6 +1493,7 @@ MLS and MIMI:
 : Encove uses MLS {{RFC9420}} with two extensions that keep
   post-quantum groups small, virtual clients
   {{I-D.ietf-mls-virtual-clients}} and SlimMLS {{I-D.robert-mls-slim}},
+  uses partial MLS {{I-D.ietf-mls-partial}} for large collections,
   and borrows the hub model of MIMI {{I-D.ietf-mimi-arch}} for
   ordering. It adds a storage layer and keys that outlive epochs.
 
@@ -1496,10 +1523,6 @@ Signal:
 
 # Open Issues {#open-issues}
 
-Large audiences:
-: How to distribute data to audiences larger than a collection, such as
-  the followers of a public feed.
-
 Home migration:
 : How a cove moves to a new home gateway without coordinated downtime
   for its members.
@@ -1522,7 +1545,9 @@ Selective emulation:
 Maturity of MLS extensions:
 : Virtual clients is a working group draft; SlimMLS is an individual
   draft that has not yet been formally analyzed. Encove depends on
-  both.
+  both, and on partial MLS for large collections, a working group draft
+  that needs revision. How partial members combine with virtual clients
+  and SlimMLS has not been specified or analyzed.
 
 Post-quantum signatures:
 : Whether to amortize ML-DSA signatures, which take several kilobytes
