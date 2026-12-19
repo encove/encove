@@ -403,9 +403,11 @@ and its home gateway, is signed by a cove administrator at each change,
 starting from the account that created the cove. Each version names
 the one it replaces, so devices can verify the list and treat an
 earlier version as a rollback, as they do for revisions
-({{security-goals}}). A cove is identified by the hash of the first
-version of its list, so its identity does not depend on where it is
-hosted ({{migration}}).
+({{security-goals}}). The first version includes a random value
+chosen by the creator, and the cove is identified by the hash of that
+version. The identifier is therefore unique even for coves created
+with the same members, binds the cove to its creator, and does not
+depend on where the cove is hosted ({{migration}}).
 
 A collection belongs to exactly one cove and is the unit of access,
 encryption, and history. Its access list names the member accounts
