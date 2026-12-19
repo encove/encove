@@ -3694,14 +3694,36 @@ preference for deniability (<a href="#rationale-deniability" class="auto interna
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Maturity of MLS extensions:</dt>
+        <dt id="appendix-C-1.1">Dependencies and analysis:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Virtual clients is a working group draft; SlimMLS is an individual
-draft that has not yet been formally analyzed. Encove depends on
-both, and on partial MLS for large collections, a working group draft
-that needs revision. Neither how partial members combine with virtual
-clients and SlimMLS, nor how devices hand over a virtual client's
-state through snapshots (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), has been analyzed.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.2.1">Encove depends on three MLS extensions that are still drafts. If one
+of them does not mature, collections can fall back as follows
+(<a href="#agility" class="auto internal xref">Section 3.6</a>):<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-1.2.2.1">
+              <p id="appendix-C-1.2.2.1.1">Virtual clients <span>[<a href="#I-D.ietf-mls-virtual-clients" class="cite xref">I-D.ietf-mls-virtual-clients</a>]</span>, a working group
+draft: without it, collections have one leaf per device, so groups
+grow with the number of devices, other members see each account's
+devices change, and post-quantum costs grow accordingly.<a href="#appendix-C-1.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="appendix-C-1.2.2.2">
+              <p id="appendix-C-1.2.2.2.1">SlimMLS <span>[<a href="#I-D.robert-mls-slim" class="cite xref">I-D.robert-mls-slim</a>]</span>, an individual draft that has not
+been formally analyzed: without it, MLS messages are larger.<a href="#appendix-C-1.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="appendix-C-1.2.2.3">
+              <p id="appendix-C-1.2.2.3.1">Partial MLS <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>, a working group draft that
+needs revision: without it, large collections are limited to the
+size of other collections; public collections are unaffected.<a href="#appendix-C-1.2.2.3.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="appendix-C-1.2.3">How partial members combine with virtual clients and SlimMLS has not
+been analyzed. Neither have the following mechanisms specific to
+Encove: writer keys derived from a writer secret and the MLS
+exporter (<a href="#signatures" class="auto internal xref">Section 4.8</a>); the handover of a virtual client's state
+through snapshots (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>); the cove's signed membership
+list, including moves that fork epochs (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>,
+<a href="#migration" class="auto internal xref">Section 3.8</a>); and the exchange of transparency log tree heads
+within collections (<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#appendix-C-1.2.3" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
