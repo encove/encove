@@ -1232,7 +1232,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Ochtman</td>
-<td class="center">Expires 21 June 2027</td>
+<td class="center">Expires 22 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1245,12 +1245,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-ochtman-encove-architecture-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-18" class="published">18 December 2026</time>
+<time datetime="2026-12-19" class="published">19 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-21">21 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-22">22 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1297,7 +1297,7 @@ specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 21 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 22 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2363,7 +2363,7 @@ only a few bits of information about their content.<a href="#section-4.6-4" clas
 <p id="section-4.6-5">Each object has a cleartext header with its type and the hashes of the
 objects it references. Gateways use these headers to work out what to
 send and what to reclaim. They reveal the shape of the graph, but no
-names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>).<a href="#section-4.6-5" class="pilcrow">¶</a></p>
+names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-4.6-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="signatures">
@@ -3009,13 +3009,19 @@ which collections, such as which collections a user keeps on a
 phone.<a href="#section-10-2.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-10-2.4">
-          <p id="section-10-2.4.1">Direct device connections reveal device IP addresses to the peer
-device. Implementations should let users restrict direct connections,
-for example to their own devices.<a href="#section-10-2.4.1" class="pilcrow">¶</a></p>
+          <p id="section-10-2.4.1">Gateways that store a collection see the shape of its revision graph
+and trees, which can indicate roughly how many records it holds and
+how often, and how concurrently, its members write to it
+(<a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-10-2.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-10-2.5">
-          <p id="section-10-2.5.1">Depending on its design, a key transparency log may reveal which
-accounts exist.<a href="#section-10-2.5.1" class="pilcrow">¶</a></p>
+          <p id="section-10-2.5.1">Direct device connections reveal device IP addresses to the peer
+device. Implementations should let users restrict direct connections,
+for example to their own devices.<a href="#section-10-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.6">
+          <p id="section-10-2.6.1">Depending on its design, a key transparency log may reveal which
+accounts exist.<a href="#section-10-2.6.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="section-10-3">Encove reduces exposure by encrypting all names inside trees, padding
@@ -3262,8 +3268,23 @@ contention, which is costly on mobile networks. The price is that
 devices merge, and merge revisions add to the history. Whether some
 collections should have serialized updates is an open issue
 (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#appendix-A.4-2" class="pilcrow">¶</a></p>
-<p id="appendix-A.4-3">The main cost of the graph is metadata: gateways see its shape in order
-to synchronize and reclaim objects (<a href="#metadata" class="auto internal xref">Section 7</a>).<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-3">The main cost of the graph is metadata. Gateways see its shape in order
+to synchronize and reclaim objects (<a href="#metadata" class="auto internal xref">Section 7</a>): how many objects
+each tree holds and how deep it is, which objects each revision
+changes, and which revisions merge concurrent heads. Combined with
+timing, this can indicate, for example, roughly how many records a
+collection holds and how active its writers are, but not what the
+records contain or what they are called.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-4">Encove accepts this cost deliberately. Without cleartext references,
+a gateway could not tell which objects a device is missing, so devices
+would traverse the graph themselves, with a round trip for each level
+of a tree instead of one exchange, which on mobile networks makes
+synchronizing a large collection noticeably slower. Gateways also could
+not tell which objects remain reachable, so reclaiming storage would
+need leases that devices renew, and data would linger until every lease
+expired, including leases held by devices that have gone offline.
+Padding object sizes and encrypting all names inside trees limit what
+the shape reveals.<a href="#appendix-A.4-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="rationale-mls">
@@ -3345,93 +3366,84 @@ post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Reference metadata:</dt>
+        <dt id="appendix-C-1.1">Serialized updates:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Cleartext references in object headers let gateways work out what to
-send and reclaim storage, but reveal the shape of trees and history.
-Without them, devices would traverse the graph themselves, at the
-cost of a round trip per level, and gateways would need leases
-renewed by clients to reclaim storage.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.3">Serialized updates:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">Whether home gateways should serialize updates for some collections,
+          <p id="appendix-C-1.2.1">Whether home gateways should serialize updates for some collections,
 as a git server does, giving a linear history at the cost of retries
-under concurrent writes.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+under concurrent writes.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">History defaults:</dt>
+<dt id="appendix-C-1.3">History defaults:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.4">
+          <p id="appendix-C-1.4.1">Which history policy shared mailboxes and other shared collections
+should use by default.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.5">Cove directory:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Which history policy shared mailboxes and other shared collections
-should use by default.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.7">Cove directory:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">Whether a cove needs shared encrypted state beyond the access lists
+          <p id="appendix-C-1.6.1">Whether a cove needs shared encrypted state beyond the access lists
 of its collections, such as a directory of collections that members
 can browse, and how that scales to an organization larger than a
-collection.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
+collection.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.9">Organizational access:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.10">
-          <p id="appendix-C-1.10.1">Whether a cove can require an administrator or escrow device in each
+<dt id="appendix-C-1.7">Organizational access:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.8">
+          <p id="appendix-C-1.8.1">Whether a cove can require an administrator or escrow device in each
 of its collections, as organizations may need for retention and when
-members leave.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
+members leave.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.11">Large audiences:</dt>
+<dt id="appendix-C-1.9">Large audiences:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.10">
+          <p id="appendix-C-1.10.1">How to distribute data to audiences larger than a collection, such as
+the followers of a public feed.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.11">Home migration:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.12">
-          <p id="appendix-C-1.12.1">How to distribute data to audiences larger than a collection, such as
-the followers of a public feed.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.12.1">How a cove moves to a new home gateway without coordinated downtime
+for its members.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.13">Home migration:</dt>
+<dt id="appendix-C-1.13">Key transparency deployment:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.14">
-          <p id="appendix-C-1.14.1">How a cove moves to a new home gateway without coordinated downtime
-for its members.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.14.1">Whether each gateway runs its own log or several share one, and what
+clients verify by default.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.15">Key transparency deployment:</dt>
+<dt id="appendix-C-1.15">Account recovery:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.16">
-          <p id="appendix-C-1.16.1">Whether each gateway runs its own log or several share one, and what
-clients verify by default.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.16.1">Whether to support recovery codes, social recovery, or an escrowed
+key, and with what security properties.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.17">Account recovery:</dt>
+<dt id="appendix-C-1.17">Selective emulation:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.18">
-          <p id="appendix-C-1.18.1">Whether to support recovery codes, social recovery, or an escrowed
-key, and with what security properties.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.19">Selective emulation:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.20">
-          <p id="appendix-C-1.20.1">The virtual clients draft expects every emulator client to process
+          <p id="appendix-C-1.18.1">The virtual clients draft expects every emulator client to process
 every group. Encove lets devices skip collections they do not
 synchronize, and obtain a collection's state from another device when
 they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.20.1" class="pilcrow">¶</a></p>
+analysis.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.21">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.22">
-          <p id="appendix-C-1.22.1">Virtual clients is a working group draft; SlimMLS is an individual
+<dt id="appendix-C-1.19">Maturity of MLS extensions:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.20">
+          <p id="appendix-C-1.20.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
-both.<a href="#appendix-C-1.22.1" class="pilcrow">¶</a></p>
+both.<a href="#appendix-C-1.20.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.23">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.21">Post-quantum signatures:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.22">
+          <p id="appendix-C-1.22.1">Whether to amortize ML-DSA signatures, which take several kilobytes
+each, for example by signing batches of revisions.<a href="#appendix-C-1.22.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.23">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.24">
-          <p id="appendix-C-1.24.1">Whether to amortize ML-DSA signatures, which take several kilobytes
-each, for example by signing batches of revisions.<a href="#appendix-C-1.24.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.25">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.26">
-          <p id="appendix-C-1.26.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.26.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.24.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.24.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
