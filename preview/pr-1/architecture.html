@@ -1359,19 +1359,22 @@ specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
                 <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-layers" class="internal xref">Layers</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.6">
-                <p id="section-toc.1-1.3.2.6.1"><a href="#section-3.6" class="auto internal xref">3.6</a>.  <a href="#name-gateways-and-federation" class="internal xref">Gateways and Federation</a></p>
+                <p id="section-toc.1-1.3.2.6.1"><a href="#section-3.6" class="auto internal xref">3.6</a>.  <a href="#name-versioning-and-agility" class="internal xref">Versioning and Agility</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.7">
-                <p id="section-toc.1-1.3.2.7.1"><a href="#section-3.7" class="auto internal xref">3.7</a>.  <a href="#name-moving-a-cove" class="internal xref">Moving a Cove</a></p>
+                <p id="section-toc.1-1.3.2.7.1"><a href="#section-3.7" class="auto internal xref">3.7</a>.  <a href="#name-gateways-and-federation" class="internal xref">Gateways and Federation</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.8">
-                <p id="section-toc.1-1.3.2.8.1"><a href="#section-3.8" class="auto internal xref">3.8</a>.  <a href="#name-direct-device-connections" class="internal xref">Direct Device Connections</a></p>
+                <p id="section-toc.1-1.3.2.8.1"><a href="#section-3.8" class="auto internal xref">3.8</a>.  <a href="#name-moving-a-cove" class="internal xref">Moving a Cove</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.9">
-                <p id="section-toc.1-1.3.2.9.1"><a href="#section-3.9" class="auto internal xref">3.9</a>.  <a href="#name-inbox-and-sealed-delivery" class="internal xref">Inbox and Sealed Delivery</a></p>
+                <p id="section-toc.1-1.3.2.9.1"><a href="#section-3.9" class="auto internal xref">3.9</a>.  <a href="#name-direct-device-connections" class="internal xref">Direct Device Connections</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.10">
-                <p id="section-toc.1-1.3.2.10.1"><a href="#section-3.10" class="auto internal xref">3.10</a>. <a href="#name-bridges" class="internal xref">Bridges</a></p>
+                <p id="section-toc.1-1.3.2.10.1"><a href="#section-3.10" class="auto internal xref">3.10</a>. <a href="#name-inbox-and-sealed-delivery" class="internal xref">Inbox and Sealed Delivery</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.11">
+                <p id="section-toc.1-1.3.2.11.1"><a href="#section-3.11" class="auto internal xref">3.11</a>. <a href="#name-bridges" class="internal xref">Bridges</a></p>
 </li>
             </ul>
 </li>
@@ -1404,9 +1407,6 @@ specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.9">
                 <p id="section-toc.1-1.4.2.9.1"><a href="#section-4.9" class="auto internal xref">4.9</a>.  <a href="#name-post-quantum-security" class="internal xref">Post-Quantum Security</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.10">
-                <p id="section-toc.1-1.4.2.10.1"><a href="#section-4.10" class="auto internal xref">4.10</a>. <a href="#name-algorithm-agility" class="internal xref">Algorithm Agility</a></p>
 </li>
             </ul>
 </li>
@@ -1623,7 +1623,7 @@ as mix networks or private information retrieval are not used.<a href="#section-
 </li>
           <li class="normal" id="section-1.2-2.2">
             <p id="section-1.2-2.2.1">Replacing existing protocols on the wire. Interoperability with them
-happens through bridges at the edges (<a href="#bridges" class="auto internal xref">Section 3.10</a>).<a href="#section-1.2-2.2.1" class="pilcrow">¶</a></p>
+happens through bridges at the edges (<a href="#bridges" class="auto internal xref">Section 3.11</a>).<a href="#section-1.2-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-1.2-2.3">
             <p id="section-1.2-2.3.1">Server-side processing of content, such as search, filtering, or
@@ -1792,7 +1792,7 @@ protocol.<a href="#section-2-3.36.1" class="pilcrow">¶</a></p>
 <p id="section-3.1-1"><a href="#fig-entities" class="auto internal xref">Figure 1</a> shows the main entities. Each device connects to
 exactly one gateway: the one serving its account. Gateways connect to
 each other on behalf of their devices. Devices can also connect to
-each other directly (<a href="#direct" class="auto internal xref">Section 3.8</a>).<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+each other directly (<a href="#direct" class="auto internal xref">Section 3.9</a>).<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <span id="name-devices-gateways-and-a-brid"></span><div id="fig-entities">
 <figure id="figure-1">
           <div class="alignLeft art-text artwork" id="section-3.1-2.1">
@@ -1873,7 +1873,8 @@ create collections. Cove membership determines who can be given access
 to collections, which collections an account can join without an
 invitation (<a href="#access" class="auto internal xref">Section 3.3</a>), and who uses the cove's resources.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 <p id="section-3.2-4">The cove's membership list, including its administrators, its policy,
-and its home gateway, is signed by a cove administrator at each change,
+its home gateway, and the version of its data structures
+(<a href="#agility" class="auto internal xref">Section 3.6</a>), is signed by a cove administrator at each change,
 starting from the account that created the cove. Each version names
 the one it replaces, so devices can verify the list and treat an
 earlier version as a rollback, as they do for revisions
@@ -1881,7 +1882,7 @@ earlier version as a rollback, as they do for revisions
 chosen by the creator, and the cove is identified by the hash of that
 version. The identifier is therefore unique even for coves created
 with the same members, binds the cove to its creator, and does not
-depend on where the cove is hosted (<a href="#migration" class="auto internal xref">Section 3.7</a>).<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+depend on where the cove is hosted (<a href="#migration" class="auto internal xref">Section 3.8</a>).<a href="#section-3.2-4" class="pilcrow">¶</a></p>
 <p id="section-3.2-5">A collection belongs to exactly one cove and is the unit of access,
 encryption, and history. Its access list names the member accounts
 that can read it and those that can write to it, all of which must be
@@ -2097,12 +2098,11 @@ they contain, not on the order of the changes that produced them. Two
 devices that reach the same state therefore produce the same trees,
 which keeps merges cheap and deduplication effective.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
 <p id="section-3.4-6">Records are encoded deterministically for the same reason: a record
-always produces the same bytes. Their encoding also lets a device
-preserve fields it does not understand when it merges, so that an
-older client does not discard data written by a newer one. Schemas
-reuse existing standard data models where they exist, such as those
-of JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span>. The concrete encodings are left to the protocol
-and schema documents.<a href="#section-3.4-6" class="pilcrow">¶</a></p>
+always produces the same bytes. Schemas reuse existing standard data
+models where they exist, such as those of JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span>. The
+concrete encodings are left to the protocol and schema documents, and
+a collection moves to a new encoding or schema version as a whole
+(<a href="#agility" class="auto internal xref">Section 3.6</a>).<a href="#section-3.4-6" class="pilcrow">¶</a></p>
 <p id="section-3.4-7"><a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a> explains why Encove uses a revision graph, and
 why gateways accept concurrent heads by default and leave linear
 history to the schema.<a href="#section-3.4-7" class="pilcrow">¶</a></p>
@@ -2143,34 +2143,76 @@ domain. Devices authenticate to their own gateway with their device
 keys, bound to the transport connection.<a href="#section-3.5-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="federation">
+<div id="agility">
 <section id="section-3.6">
-        <h3 id="name-gateways-and-federation">
-<a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-gateways-and-federation" class="section-name selfRef">Gateways and Federation</a>
+        <h3 id="name-versioning-and-agility">
+<a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-versioning-and-agility" class="section-name selfRef">Versioning and Agility</a>
         </h3>
-<p id="section-3.6-1">A gateway stores data for the collections its devices synchronize,
+<p id="section-3.6-1">Each layer moves to new versions of its formats and algorithms
+independently, so that a cove can adopt them without a flag day:<a href="#section-3.6-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.6-2">
+          <dt id="section-3.6-2.1">Connections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.6-2.2">
+            <p id="section-3.6-2.2.1">Devices and gateways, and gateways among themselves, negotiate the
+protocol version and algorithms of each connection when they
+establish it.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.6-2.3">Cove-wide data:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.6-2.4">
+            <p id="section-3.6-2.4.1">The cove's signed membership list names the version of the cove's
+own data structures: the list itself, the cove's policy, and its
+directory entries (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>). Cove administrators move the cove
+to a new version by signing a version of the list that names it.<a href="#section-3.6-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.6-2.5">Collections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.6-2.6">
+            <p id="section-3.6-2.6.1">Each collection's group context names its version: its MLS cipher
+suite, the formats and algorithms of its objects, and the version of
+its schema (<a href="#groups" class="auto internal xref">Section 4.2</a>). Administrators move a collection to a new
+version with a Commit, reinitializing its MLS group when the cipher
+suite changes. Objects carry the identifiers of the formats and
+algorithms that produced them, so revisions written under earlier
+versions remain readable.<a href="#section-3.6-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.6-3">A device writes cove-wide data or a collection only in a version it
+supports, so a device that has not been updated cannot discard data
+in a newer format; it can still read objects written in versions it
+supports. Extension points are exercised from the first release with
+reserved values, to avoid the ossification described in <span>[<a href="#RFC9170" class="cite xref">RFC9170</a>]</span>.<a href="#section-3.6-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="federation">
+<section id="section-3.7">
+        <h3 id="name-gateways-and-federation">
+<a href="#section-3.7" class="section-number selfRef">3.7. </a><a href="#name-gateways-and-federation" class="section-name selfRef">Gateways and Federation</a>
+        </h3>
+<p id="section-3.7-1">A gateway stores data for the collections its devices synchronize,
 relays handshake messages and revisions, serves objects, and holds
 inbox items until a device claims them. Mobile platforms stop idle
 connections, so a gateway can send a wake-up through a platform push
 service; the wake-up carries no cove, collection, or account
-information.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
-<p id="section-3.6-2">Every cove has exactly one home gateway, which hosts all of the cove's
+information.<a href="#section-3.7-1" class="pilcrow">¶</a></p>
+<p id="section-3.7-2">Every cove has exactly one home gateway, which hosts all of the cove's
 collections. For each collection, the home gateway accepts the first
 valid Commit for each epoch and rejects others, and holds the
 authoritative copy of the collection's objects. This follows the hub
 model of the MIMI architecture <span>[<a href="#I-D.ietf-mimi-arch" class="cite xref">I-D.ietf-mimi-arch</a>]</span>, in which one
 hub server controls each room and follower servers interact only with
-the hub.<a href="#section-3.6-2" class="pilcrow">¶</a></p>
-<p id="section-3.6-3">Devices never talk to remote gateways. For a collection in a cove
+the hub.<a href="#section-3.7-2" class="pilcrow">¶</a></p>
+<p id="section-3.7-3">Devices never talk to remote gateways. For a collection in a cove
 hosted elsewhere, the device's gateway follows the home gateway on the
 device's behalf: it subscribes to new heads, caches objects, and
 relays the device's revisions and handshake messages. Remote gateways
-therefore see the user's gateway, never the user's devices.<a href="#section-3.6-3" class="pilcrow">¶</a></p>
-<p id="section-3.6-4"><a href="#fig-federation" class="auto internal xref">Figure 5</a> shows a collection shared between two accounts on
-different gateways.<a href="#section-3.6-4" class="pilcrow">¶</a></p>
+therefore see the user's gateway, never the user's devices.<a href="#section-3.7-3" class="pilcrow">¶</a></p>
+<p id="section-3.7-4"><a href="#fig-federation" class="auto internal xref">Figure 5</a> shows a collection shared between two accounts on
+different gateways.<a href="#section-3.7-4" class="pilcrow">¶</a></p>
 <span id="name-a-collection-shared-across-"></span><div id="fig-federation">
 <figure id="figure-5">
-          <div class="alignLeft art-text artwork" id="section-3.6-5.1">
+          <div class="alignLeft art-text artwork" id="section-3.7-5.1">
 <pre>
 +-----------+  +-----------+    +-----------+  +-----------+
 | Alice's   |  | Alice's   |    | Bob's     |  | Bob's     |
@@ -2189,30 +2231,30 @@ different gateways.<a href="#section-3.6-4" class="pilcrow">¶</a></p>
 <a href="#name-a-collection-shared-across-" class="selfRef">A Collection Shared Across Two Gateways</a>
           </figcaption></figure>
 </div>
-<p id="section-3.6-6">Gateways for a domain are discovered through DNS service binding
+<p id="section-3.7-6">Gateways for a domain are discovered through DNS service binding
 (SVCB) records <span>[<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>. Gateway-to-gateway sessions use the same
 protocol as device-to-gateway sessions, with WebPKI certificates on
-both sides.<a href="#section-3.6-6" class="pilcrow">¶</a></p>
+both sides.<a href="#section-3.7-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="migration">
-<section id="section-3.7">
+<section id="section-3.8">
         <h3 id="name-moving-a-cove">
-<a href="#section-3.7" class="section-number selfRef">3.7. </a><a href="#name-moving-a-cove" class="section-name selfRef">Moving a Cove</a>
+<a href="#section-3.8" class="section-number selfRef">3.8. </a><a href="#name-moving-a-cove" class="section-name selfRef">Moving a Cove</a>
         </h3>
-<p id="section-3.7-1">A cove moves to a new home gateway when a cove administrator signs a
+<p id="section-3.8-1">A cove moves to a new home gateway when a cove administrator signs a
 version of its membership list that names the new home (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>).
 Gateways of members follow the new home as soon as they see that
 version, and devices verify it like any other version of the list, so
-the old home can neither block a move nor fake one.<a href="#section-3.7-1" class="pilcrow">¶</a></p>
-<p id="section-3.7-2">When the old home cooperates, the new home copies the cove's objects,
+the old home can neither block a move nor fake one.<a href="#section-3.8-1" class="pilcrow">¶</a></p>
+<p id="section-3.8-2">When the old home cooperates, the new home copies the cove's objects,
 fetching any it does not yet hold from the old home on demand. Each
 collection is handed over at an epoch boundary: the old home stops
 accepting Commits for the collection, the new home accepts the Commit
 for the next epoch, and the old home forwards anything that reaches it
 late. Revisions keep flowing throughout, and Commits pause only for the
-handover, so members need not coordinate downtime.<a href="#section-3.7-2" class="pilcrow">¶</a></p>
-<p id="section-3.7-3">When the old home does not cooperate, for example because it has
+handover, so members need not coordinate downtime.<a href="#section-3.8-2" class="pilcrow">¶</a></p>
+<p id="section-3.8-3">When the old home does not cooperate, for example because it has
 failed or refuses Commits, administrators move the cove without it.
 The new home rebuilds the cove's data from what devices and gateways
 of members still hold; data that only the old home held is lost, so
@@ -2220,67 +2262,67 @@ clients can warn about collections that no device synchronizes in
 full. Until every member's gateway has seen the move, the old home may
 still accept Commits, forking a collection's epochs. Devices that
 followed the old home rejoin the collection on the new home with an
-external Commit (<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-3.7-3" class="pilcrow">¶</a></p>
+external Commit (<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-3.8-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="direct">
-<section id="section-3.8">
+<section id="section-3.9">
         <h3 id="name-direct-device-connections">
-<a href="#section-3.8" class="section-number selfRef">3.8. </a><a href="#name-direct-device-connections" class="section-name selfRef">Direct Device Connections</a>
+<a href="#section-3.9" class="section-number selfRef">3.9. </a><a href="#name-direct-device-connections" class="section-name selfRef">Direct Device Connections</a>
         </h3>
-<p id="section-3.8-1">Two devices that synchronize the same collection can connect directly,
+<p id="section-3.9-1">Two devices that synchronize the same collection can connect directly,
 on a local network or across network address translators using address
 candidates exchanged through their gateways. Both ends authenticate
 with raw public keys <span>[<a href="#RFC7250" class="cite xref">RFC7250</a>]</span> and serve each other only data from
 collections they share. Devices of the same account use their device
 keys; devices of different accounts use their accounts' virtual client
 keys, so that neither learns which of the other's devices it is
-talking to.<a href="#section-3.8-1" class="pilcrow">¶</a></p>
-<p id="section-3.8-2">Because revisions are authenticated end to end and objects are
+talking to.<a href="#section-3.9-1" class="pilcrow">¶</a></p>
+<p id="section-3.9-2">Because revisions are authenticated end to end and objects are
 content-addressed, data
 received from a peer is as trustworthy as data received from a
 gateway. Direct connections reduce latency and gateway bandwidth; the
-order of Commits still comes from the home gateway.<a href="#section-3.8-2" class="pilcrow">¶</a></p>
+order of Commits still comes from the home gateway.<a href="#section-3.9-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="inbox">
-<section id="section-3.9">
+<section id="section-3.10">
         <h3 id="name-inbox-and-sealed-delivery">
-<a href="#section-3.9" class="section-number selfRef">3.9. </a><a href="#name-inbox-and-sealed-delivery" class="section-name selfRef">Inbox and Sealed Delivery</a>
+<a href="#section-3.10" class="section-number selfRef">3.10. </a><a href="#name-inbox-and-sealed-delivery" class="section-name selfRef">Inbox and Sealed Delivery</a>
         </h3>
-<p id="section-3.9-1">Some data reaches an account from outside any collection it shares
+<p id="section-3.10-1">Some data reaches an account from outside any collection it shares
 with the sender: invitations to collections, data from users who share
 no collection with the account, and data arriving through a bridge.
 Such items are sealed with HPKE <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> to the account's ingest key
 and placed in the account's inbox. The ingest key is published
-alongside the account's identity key.<a href="#section-3.9-1" class="pilcrow">¶</a></p>
-<p id="section-3.9-2">The private ingest key is kept in the account collection, so any of
+alongside the account's identity key.<a href="#section-3.10-1" class="pilcrow">¶</a></p>
+<p id="section-3.10-2">The private ingest key is kept in the account collection, so any of
 the account's devices can open the inbox. A device that opens an item
 files it into the appropriate collection and acknowledges it, after
 which the gateway deletes it. The ingest key is replaced whenever a
-device is removed from the account.<a href="#section-3.9-2" class="pilcrow">¶</a></p>
+device is removed from the account.<a href="#section-3.10-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="bridges">
-<section id="section-3.10">
+<section id="section-3.11">
         <h3 id="name-bridges">
-<a href="#section-3.10" class="section-number selfRef">3.10. </a><a href="#name-bridges" class="section-name selfRef">Bridges</a>
+<a href="#section-3.11" class="section-number selfRef">3.11. </a><a href="#name-bridges" class="section-name selfRef">Bridges</a>
         </h3>
-<p id="section-3.10-1">A bridge connects Encove to an existing protocol, so that Encove users
+<p id="section-3.11-1">A bridge connects Encove to an existing protocol, so that Encove users
 can exchange data with users of that protocol. This document does not
-specify any particular bridge.<a href="#section-3.10-1" class="pilcrow">¶</a></p>
-<p id="section-3.10-2">Data that arrives through a bridge is plaintext to the receiving
+specify any particular bridge.<a href="#section-3.11-1" class="pilcrow">¶</a></p>
+<p id="section-3.11-2">Data that arrives through a bridge is plaintext to the receiving
 gateway. The gateway performs any processing that requires plaintext,
 such as authenticating the sender or filtering unwanted content, seals
 the result to the recipient account's ingest key, places it in the
 inbox, and discards the plaintext. Ingress is the last point at which
-any server can process the content.<a href="#section-3.10-2" class="pilcrow">¶</a></p>
-<p id="section-3.10-3">Data sent to a recipient outside Encove leaves through a bridge in
+any server can process the content.<a href="#section-3.11-2" class="pilcrow">¶</a></p>
+<p id="section-3.11-3">Data sent to a recipient outside Encove leaves through a bridge in
 plaintext. Between Encove users, the sending device seals data itself,
-so no gateway sees it in plaintext.<a href="#section-3.10-3" class="pilcrow">¶</a></p>
-<p id="section-3.10-4">For bridged data, Encove therefore protects stored data but not data
+so no gateway sees it in plaintext.<a href="#section-3.11-3" class="pilcrow">¶</a></p>
+<p id="section-3.11-4">For bridged data, Encove therefore protects stored data but not data
 in transit through the gateway, and users trust their gateway to
-discard plaintext after ingress (<a href="#trust-assumptions" class="auto internal xref">Section 6.4</a>).<a href="#section-3.10-4" class="pilcrow">¶</a></p>
+discard plaintext after ingress (<a href="#trust-assumptions" class="auto internal xref">Section 6.4</a>).<a href="#section-3.11-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2359,7 +2401,8 @@ the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
 (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-2" class="pilcrow">¶</a></p>
 <p id="section-4.2-3">The access list, together with the collection's update mode
-(<a href="#data-model" class="auto internal xref">Section 3.4</a>) and history policy (<a href="#history" class="auto internal xref">Section 4.6</a>), is carried in an
+(<a href="#data-model" class="auto internal xref">Section 3.4</a>), history policy (<a href="#history" class="auto internal xref">Section 4.6</a>), and version
+(<a href="#agility" class="auto internal xref">Section 3.6</a>), is carried in an
 extension of the MLS group context, so all members agree on them, and
 changing them is a Commit like any other. Members and gateways accept such a Commit only from an
 administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
@@ -2653,17 +2696,6 @@ device lists, cove membership lists, directory entries, and log tree
 heads.<a href="#section-4.9-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="agility">
-<section id="section-4.10">
-        <h3 id="name-algorithm-agility">
-<a href="#section-4.10" class="section-number selfRef">4.10. </a><a href="#name-algorithm-agility" class="section-name selfRef">Algorithm Agility</a>
-        </h3>
-<p id="section-4.10-1">The MLS cipher suite is fixed per collection, and objects carry the
-identifiers of the algorithms used to protect them. Extension points
-are exercised from the first release with reserved values, to avoid
-the ossification described in <span>[<a href="#RFC9170" class="cite xref">RFC9170</a>]</span>.<a href="#section-4.10-1" class="pilcrow">¶</a></p>
-</section>
-</div>
 </section>
 </div>
 <div id="security-goals">
@@ -2896,7 +2928,7 @@ Withholding, forks, and rollbacks are detected as described under fork
 and rollback detection in <a href="#security-goals" class="auto internal xref">Section 5</a>. A gateway that refuses
 Commits blocks membership changes; devices detect this when their
 Commit is not accepted, and the remedy is to move the cove to another
-home gateway (<a href="#migration" class="auto internal xref">Section 3.7</a>).<a href="#section-6.2-5" class="pilcrow">¶</a></p>
+home gateway (<a href="#migration" class="auto internal xref">Section 3.8</a>).<a href="#section-6.2-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="threat-summary">
@@ -3165,7 +3197,7 @@ for its accounts' keys (<a href="#identity" class="auto internal xref">Section 4
         <dd style="margin-left: 1.5em" id="section-8-1.14">
           <p id="section-8-1.14.1">An account can move to another gateway by publishing new discovery
 records and transferring its ciphertext. A cove moves to another home
-gateway as described in <a href="#migration" class="auto internal xref">Section 3.7</a>.<a href="#section-8-1.14.1" class="pilcrow">¶</a></p>
+gateway as described in <a href="#migration" class="auto internal xref">Section 3.8</a>.<a href="#section-8-1.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-8-1.15">Self-hosting:</dt>
@@ -3599,7 +3631,7 @@ and key agreement, and derives longer-lived storage keys from it.<a href="#appen
 protocol between gateways. A single home gateway per cove, as in MIMI,
 is simpler and keeps a cove's collections together; its cost is that
 the home gateway can block membership changes, which moving the cove
-remedies (<a href="#migration" class="auto internal xref">Section 3.7</a>).<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
+remedies (<a href="#migration" class="auto internal xref">Section 3.8</a>).<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
