@@ -1863,8 +1863,8 @@ members, including accounts on other gateways, and decide who may
 create collections. Cove membership determines who can be given access
 to collections, which collections an account can join without an
 invitation (<a href="#access" class="auto internal xref">Section 3.3</a>), and who uses the cove's resources.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
-<p id="section-3.2-4">The cove's membership list, including who its administrators are, is
-signed by a cove administrator at each change, starting from the
+<p id="section-3.2-4">The cove's membership list, including its administrators and its
+policy, is signed by a cove administrator at each change, starting from the
 account that created the cove. Each version names the one it replaces,
 so devices can verify the list and treat an earlier version as a
 rollback, as they do for revisions (<a href="#security-goals" class="auto internal xref">Section 5</a>).<a href="#section-3.2-4" class="pilcrow">¶</a></p>
@@ -1943,21 +1943,28 @@ roles:<a href="#section-3.3-1" class="pilcrow">¶</a></p>
 reader or as a writer. Any member of the cove can then join without an
 invitation, adding itself to the access list with an external Commit
 (<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-3.3-3" class="pilcrow">¶</a></p>
-<p id="section-3.3-4">Collections are sized for groups of people who share data directly. A
+<p id="section-3.3-4">A cove's policy can require every collection in the cove to include a
+designated organizational account, as a reader or as an
+administrator. This serves organizations that must retain data, or
+keep access to collections when their members leave. The organizational
+account is an ordinary member, so every member of a collection can see
+that it has access. A collection that predates the requirement adds
+the account in its next Commit that changes the access list.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
+<p id="section-3.3-5">Collections are sized for groups of people who share data directly. A
 collection has at most on the order of a thousand member accounts, the
 size of the largest group chats in current messengers. Because each
 account is one virtual client, the collection's MLS group has one leaf
 per account, however many devices each account has. Distribution to
 larger audiences, such as the followers of a public feed, is an open
-issue (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-3.3-4" class="pilcrow">¶</a></p>
-<p id="section-3.3-5">The access list and the MLS group therefore name the same accounts
+issue (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-6">The access list and the MLS group therefore name the same accounts
 (<a href="#groups" class="auto internal xref">Section 4.2</a>). When an account is added to a collection, its virtual
 client receives a Welcome, and the account records the collection in
 its account collection. Each of its devices then chooses whether to
 synchronize the collection. A device processes handshake messages and
 fetches revisions only for the collections it synchronizes
 (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), so a new device can start with a few
-collections and add others later.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+collections and add others later.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="data-model">
@@ -2248,7 +2255,8 @@ gateway, and removes its earlier leaf in the same Commit. A member of
 the cove joins a collection open to the cove the same way, adding
 itself to the access list. Members and gateways accept a Commit only
 if every leaf belongs to an account on the access list, and every
-account on the access list is a member of the cove (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>).<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+account on the access list is a member of the cove and the list meets
+the cove's policy (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>, <a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 <p id="section-4.2-2">Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
@@ -2999,42 +3007,45 @@ by a single compromised device.<a href="#section-9-2" class="pilcrow">¶</a></p>
 <p id="section-9-3">A writer can replace a collection's state with arbitrary content.
 Earlier revisions remain available for the retention period, so
 clients can show what changed and restore an earlier state.<a href="#section-9-3" class="pilcrow">¶</a></p>
-<p id="section-9-4">Losing every device of an account loses its identity key and all data
+<p id="section-9-4">An organizational account required by a cove's policy (<a href="#access" class="auto internal xref">Section 3.3</a>)
+can read every collection in the cove, so its compromise exposes all
+of them. Organizations should operate it on few, hardened devices.<a href="#section-9-4" class="pilcrow">¶</a></p>
+<p id="section-9-5">Losing every device of an account loses its identity key and all data
 encrypted to it. Any recovery mechanism, such as an escrowed key, is an
-attractive target and needs its own analysis (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-9-4" class="pilcrow">¶</a></p>
-<p id="section-9-5">A gateway that refuses a Commit removing a compromised account, or
+attractive target and needs its own analysis (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-9-5" class="pilcrow">¶</a></p>
+<p id="section-9-6">A gateway that refuses a Commit removing a compromised account, or
 updating an account's leaf after one of its devices was removed,
 prevents post-compromise recovery for that collection. Clients <span class="bcp14">SHOULD</span>
 warn users when such a Commit is not accepted within a reasonable
-time.<a href="#section-9-5" class="pilcrow">¶</a></p>
-<p id="section-9-6">An account's devices trust each other fully: any one of them can act
+time.<a href="#section-9-6" class="pilcrow">¶</a></p>
+<p id="section-9-7">An account's devices trust each other fully: any one of them can act
 as the account's virtual client in every collection the account
 belongs to. Removing a device is not atomic. Until the remaining
 devices have updated the account's leaf in a collection, the removed
-device can still read data written to it.<a href="#section-9-6" class="pilcrow">¶</a></p>
-<p id="section-9-7">Forward secrecy for a collection is bounded by the slowest device that
+device can still read data written to it.<a href="#section-9-7" class="pilcrow">¶</a></p>
+<p id="section-9-8">Forward secrecy for a collection is bounded by the slowest device that
 synchronizes it. Devices that skip a collection's handshake messages
 hold none of its epoch secrets, so they do not hold back its forward
-secrecy.<a href="#section-9-7" class="pilcrow">¶</a></p>
-<p id="section-9-8">With SlimMLS, MLS structures bind large objects through hash
+secrecy.<a href="#section-9-8" class="pilcrow">¶</a></p>
+<p id="section-9-9">With SlimMLS, MLS structures bind large objects through hash
 references, so the binding is only as strong as the hash function's
 collision resistance. A gateway that withholds the objects a device
 needs has the same effect as dropping the message, which a malicious
-gateway can do anyway.<a href="#section-9-8" class="pilcrow">¶</a></p>
-<p id="section-9-9">A device that has been offline may be shown an outdated state of a
+gateway can do anyway.<a href="#section-9-9" class="pilcrow">¶</a></p>
+<p id="section-9-10">A device that has been offline may be shown an outdated state of a
 collection. Devices keep the heads they last saw, and treat any state
-that does not descend from them as a rollback.<a href="#section-9-9" class="pilcrow">¶</a></p>
-<p id="section-9-10">Deduplication reveals to gateways when the same content is stored
+that does not descend from them as a rollback.<a href="#section-9-10" class="pilcrow">¶</a></p>
+<p id="section-9-11">Deduplication reveals to gateways when the same content is stored
 twice within one collection. Collections where this matters can
-disable deduplication at the cost of storage.<a href="#section-9-10" class="pilcrow">¶</a></p>
-<p id="section-9-11">A removed member that colludes with a gateway can tell which of the
+disable deduplication at the cost of storage.<a href="#section-9-11" class="pilcrow">¶</a></p>
+<p id="section-9-12">A removed member that colludes with a gateway can tell which of the
 objects it knew are still referenced, and therefore which records
-changed after its removal, but not how they changed.<a href="#section-9-11" class="pilcrow">¶</a></p>
-<p id="section-9-12">Content written by other members, and content arriving through
-bridges, is untrusted input to the parsers on every device.<a href="#section-9-12" class="pilcrow">¶</a></p>
-<p id="section-9-13">Compromise of a gateway, including through a misissued certificate
+changed after its removal, but not how they changed.<a href="#section-9-12" class="pilcrow">¶</a></p>
+<p id="section-9-13">Content written by other members, and content arriving through
+bridges, is untrusted input to the parsers on every device.<a href="#section-9-13" class="pilcrow">¶</a></p>
+<p id="section-9-14">Compromise of a gateway, including through a misissued certificate
 for its domain, gives an attacker the capabilities of a malicious
-gateway (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>) but no access to content.<a href="#section-9-13" class="pilcrow">¶</a></p>
+gateway (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>) but no access to content.<a href="#section-9-14" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="privacy-considerations">
@@ -3439,63 +3450,56 @@ post-quantum plan in <a href="#pq" class="auto internal xref">Section 4.8</a>.<a
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
       </h2>
 <span class="break"></span><dl class="dlParallel" id="appendix-C-1">
-        <dt id="appendix-C-1.1">Organizational access:</dt>
+        <dt id="appendix-C-1.1">Large audiences:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Whether a cove can require an administrator or escrow device in each
-of its collections, as organizations may need for retention and when
-members leave.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.2.1">How to distribute data to audiences larger than a collection, such as
+the followers of a public feed.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.3">Large audiences:</dt>
+<dt id="appendix-C-1.3">Home migration:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">How to distribute data to audiences larger than a collection, such as
-the followers of a public feed.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.4.1">How a cove moves to a new home gateway without coordinated downtime
+for its members.<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.5">Home migration:</dt>
+<dt id="appendix-C-1.5">Key transparency deployment:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">How a cove moves to a new home gateway without coordinated downtime
-for its members.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.6.1">Whether each gateway runs its own log or several share one, and what
+clients verify by default.<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.7">Key transparency deployment:</dt>
+<dt id="appendix-C-1.7">Account recovery:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.8">
-          <p id="appendix-C-1.8.1">Whether each gateway runs its own log or several share one, and what
-clients verify by default.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.8.1">Whether to support recovery codes, social recovery, or an escrowed
+key, and with what security properties.<a href="#appendix-C-1.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.9">Account recovery:</dt>
+<dt id="appendix-C-1.9">Selective emulation:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.10">
-          <p id="appendix-C-1.10.1">Whether to support recovery codes, social recovery, or an escrowed
-key, and with what security properties.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.11">Selective emulation:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.12">
-          <p id="appendix-C-1.12.1">The virtual clients draft expects every emulator client to process
+          <p id="appendix-C-1.10.1">The virtual clients draft expects every emulator client to process
 every group. Encove lets devices skip collections they do not
 synchronize, and obtain a collection's state from another device when
 they start (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). This needs specification and
-analysis.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
+analysis.<a href="#appendix-C-1.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.13">Maturity of MLS extensions:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.14">
-          <p id="appendix-C-1.14.1">Virtual clients is a working group draft; SlimMLS is an individual
+<dt id="appendix-C-1.11">Maturity of MLS extensions:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.12">
+          <p id="appendix-C-1.12.1">Virtual clients is a working group draft; SlimMLS is an individual
 draft that has not yet been formally analyzed. Encove depends on
-both.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
+both.<a href="#appendix-C-1.12.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="appendix-C-1.15">Post-quantum signatures:</dt>
+<dt id="appendix-C-1.13">Post-quantum signatures:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.14">
+          <p id="appendix-C-1.14.1">Whether to amortize ML-DSA signatures, which take several kilobytes
+each, for example by signing batches of revisions.<a href="#appendix-C-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-C-1.15">Record encoding:</dt>
         <dd style="margin-left: 1.5em" id="appendix-C-1.16">
-          <p id="appendix-C-1.16.1">Whether to amortize ML-DSA signatures, which take several kilobytes
-each, for example by signing batches of revisions.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="appendix-C-1.17">Record encoding:</dt>
-        <dd style="margin-left: 1.5em" id="appendix-C-1.18">
-          <p id="appendix-C-1.18.1">Whether schemas use deterministic CBOR, TLS presentation language,
-or the JSON data models of JMAP.<a href="#appendix-C-1.18.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.16.1">Whether schemas use deterministic CBOR, TLS presentation language,
+or the JSON data models of JMAP.<a href="#appendix-C-1.16.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
