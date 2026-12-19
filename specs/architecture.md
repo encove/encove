@@ -842,6 +842,42 @@ changes to an account's devices against its signed device list, just
 as home gateways validate changes to a collection's membership against
 its access list.
 
+## Account Recovery {#recovery}
+
+An account recovers from losing its devices through recovery devices:
+entries in its signed device list whose keys are normally kept offline.
+Recovering means bringing one online. Because it is on the device list,
+it can rejoin the account collection with an external Commit, and the
+account collection holds the account's identity key and the keys and
+state of all its collections, so the account keeps its identity and
+its data. Account collections therefore use full history ({{history}}),
+so that a recovery device can read keys written after it was enrolled.
+
+A recovery device can take several forms:
+
+Recovery code:
+: A key derived from a high-entropy code that the user stores
+  offline, for example on paper or in a password manager. Clients
+  should offer one when an account is created.
+
+Social recovery:
+: A key split among contacts of the user, a threshold of whom must
+  cooperate to reconstruct it.
+
+Organizational recovery:
+: A key held by a cove's organizational account ({{access}}). A cove's
+  policy can require it of every member account, and the cove's
+  administrators then admit, and keep, only accounts whose device list
+  includes it.
+
+Clients present every recovery device to the user explicitly: who
+holds it, and that it can act as the account. A recovery device is
+enrolled only with the user's confirmation on an existing device, and
+a cove that requires organizational recovery says so before the user
+joins it. Since device lists are in the transparency log ({{identity}}),
+a recovery device added without the user's knowledge is detected like
+any other new device.
+
 ## Large MLS Objects {#slim}
 
 Post-quantum cipher suites make MLS key material large: in a group of
@@ -1285,15 +1321,18 @@ clients can show what changed and restore an earlier state.
 
 An organizational account required by a cove's policy ({{access}})
 can read every collection in the cove, so its compromise exposes all
-of them. Organizations should operate it on few, hardened devices.
+of them; where the cove also requires organizational recovery
+({{recovery}}), it can act as any member account. Organizations should
+operate it on few, hardened devices.
 
 Partial members of a large collection ({{access}}) authenticate only
 part of its group state, and depend on full members to keep them up to
 date {{I-D.ietf-mls-partial}}.
 
-Losing every device of an account loses its identity key and all data
-encrypted to it. Any recovery mechanism, such as an escrowed key, is an
-attractive target and needs its own analysis ({{open-issues}}).
+Each recovery device can act as the account ({{recovery}}), so an
+account is only as safe as the weakest of its recovery devices. An
+account that loses all its devices and has no recovery device loses
+its identity key and all data that only it could read.
 
 A gateway that refuses a Commit removing a compromised account, or
 updating an account's leaf after one of its devices was removed,
@@ -1555,10 +1594,6 @@ Signal:
 
 
 # Open Issues {#open-issues}
-
-Account recovery:
-: Whether to support recovery codes, social recovery, or an escrowed
-  key, and with what security properties.
 
 Selective emulation:
 : The virtual clients draft expects every emulator client to process
