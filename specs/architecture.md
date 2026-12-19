@@ -827,7 +827,7 @@ only a few bits of information about their content.
 Each object has a cleartext header with its type and the hashes of the
 objects it references. Gateways use these headers to work out what to
 send and what to reclaim. They reveal the shape of the graph, but no
-names or keys ({{metadata}}).
+names or keys ({{metadata}}, {{rationale-revisions}}).
 
 ## Authenticity of Revisions {#signatures}
 
@@ -1236,6 +1236,11 @@ correlation through metadata:
   which collections, such as which collections a user keeps on a
   phone.
 
+* Gateways that store a collection see the shape of its revision graph
+  and trees, which can indicate roughly how many records it holds and
+  how often, and how concurrently, its members write to it
+  ({{rationale-revisions}}).
+
 * Direct device connections reveal device IP addresses to the peer
   device. Implementations should let users restrict direct connections,
   for example to their own devices.
@@ -1336,8 +1341,24 @@ devices merge, and merge revisions add to the history. Whether some
 collections should have serialized updates is an open issue
 ({{open-issues}}).
 
-The main cost of the graph is metadata: gateways see its shape in order
-to synchronize and reclaim objects ({{metadata}}).
+The main cost of the graph is metadata. Gateways see its shape in order
+to synchronize and reclaim objects ({{metadata}}): how many objects
+each tree holds and how deep it is, which objects each revision
+changes, and which revisions merge concurrent heads. Combined with
+timing, this can indicate, for example, roughly how many records a
+collection holds and how active its writers are, but not what the
+records contain or what they are called.
+
+Encove accepts this cost deliberately. Without cleartext references,
+a gateway could not tell which objects a device is missing, so devices
+would traverse the graph themselves, with a round trip for each level
+of a tree instead of one exchange, which on mobile networks makes
+synchronizing a large collection noticeably slower. Gateways also could
+not tell which objects remain reachable, so reclaiming storage would
+need leases that devices renew, and data would linger until every lease
+expired, including leases held by devices that have gone offline.
+Padding object sizes and encrypting all names inside trees limit what
+the shape reveals.
 
 ## MLS for Key Agreement Only {#rationale-mls}
 
@@ -1388,13 +1409,6 @@ Signal:
 
 
 # Open Issues {#open-issues}
-
-Reference metadata:
-: Cleartext references in object headers let gateways work out what to
-  send and reclaim storage, but reveal the shape of trees and history.
-  Without them, devices would traverse the graph themselves, at the
-  cost of a round trip per level, and gateways would need leases
-  renewed by clients to reclaim storage.
 
 Serialized updates:
 : Whether home gateways should serialize updates for some collections,
