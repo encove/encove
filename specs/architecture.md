@@ -383,6 +383,22 @@ version. The identifier is therefore unique even for coves created
 with the same members, binds the cove to its creator, and does not
 depend on where the cove is hosted ({{migration}}).
 
+The list orders the cove's administrators by when they were appointed,
+starting with the creator, and an administrator can remove or demote
+only those appointed after it. When two versions replace the same
+version, devices and gateways follow the one signed by the
+administrator appointed earlier, and discard the other with every
+version built on it. If one administrator signed both, they follow the
+one with the lower hash and warn the user that the administrator's key
+may be compromised.
+
+Each collection's group context carries the hash of a version of the
+list ({{groups}}). A Commit names the newest version its sender knows,
+and never an earlier one than the Commit before it. A device or
+gateway that has not seen the list before thereby learns a recent
+version from the collections it joins, and rejects a list that does
+not contain that version.
+
 A collection belongs to exactly one cove. Its access list names the
 member accounts that can read it and those that can write to it, all
 of which must be members of the cove. {{rationale-hierarchy}} explains
@@ -679,7 +695,9 @@ A cove moves to a new home gateway when a cove administrator signs a
 version of its membership list that names the new home ({{hierarchy}}).
 Gateways of members follow the new home as soon as they see that
 version, and devices verify it like any other version of the list, so
-the old home can neither block a move nor fake one.
+the old home can neither block a move nor fake one. If administrators
+disagree about a move, the one appointed earlier prevails
+({{hierarchy}}).
 
 When the old home cooperates, the new home copies the cove's objects,
 fetching any it does not yet hold from the old home on demand. Each
@@ -854,7 +872,9 @@ The access list, together with the collection's update mode
 ({{agility}}), is carried in an
 extension of the MLS group context, so all members agree on them, and
 changing them is a Commit like any other. Members and gateways accept such a Commit only from an
-administrator.
+administrator. The group context also carries the hash of a version of
+the cove's membership list ({{hierarchy}}), which any Commit can
+advance.
 
 Commits are sent as PublicMessage, so gateways can validate them,
 choose the first valid Commit of each epoch, and enforce access to
