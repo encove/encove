@@ -158,16 +158,12 @@ in three ways that shape the design:
   and many gigabytes, so transfers must be incremental and should
   avoid duplication.
 
-Encove organizes data in collections, which are grouped into coves. A
-collection is shared by a small group of people, at most on the order
-of a thousand, and each device chooses which of its user's collections
-to synchronize. Each collection is one MLS group and stores its data
-as a graph of revisions, much like a git repository: every revision is
-an encrypted, authenticated snapshot that names the revisions it was derived
-from. An always-online gateway acts on behalf of each user: it stores
-data while devices are offline, relays it between devices, federates
-with other gateways, and bridges to existing protocols. Gateways hold
-ciphertext only.
+Encove keeps such data in collections. Each collection is one MLS
+group and stores its data as a graph of encrypted revisions, much like
+a git repository, and each device chooses which of its user's
+collections to synchronize. Always-online gateways store and relay the
+ciphertext on behalf of their users, federate with each other, and
+bridge to existing protocols.
 
 This document describes the architecture ({{overview}}), the
 cryptographic design at a high level ({{crypto}}), the security goals
