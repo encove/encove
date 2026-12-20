@@ -872,6 +872,11 @@ so is a provider that gives the address to someone else. Key
 transparency protects what remains: the first time an account is
 added.
 
+When an account is removed from the cove, the next Commit in each of
+its collections removes it from the access list, whoever sends that
+Commit. The cove's membership list authorizes the removal, so the
+sender need not be an administrator.
+
 Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
