@@ -44,6 +44,15 @@ informative:
       - fullname: Dirkjan Ochtman
     date: 2026
     refcontent: Work in Progress
+  CHUNKING:
+    title: "Chunking Attacks on File Backup Services using Content-Defined Chunking"
+    author:
+      - fullname: Boris Alexeev
+      - fullname: Colin Percival
+      - fullname: Yan X Zhang
+    date: 2025
+    refcontent: Cryptology ePrint Archive, Paper 2025/532
+    target: https://eprint.iacr.org/2025/532
   GIT:
     title: "Git Internals: Git Objects"
     author:
@@ -568,7 +577,8 @@ This structure has several consequences:
   and reclaim objects that none of them reaches.
 
 Trees are structured so that their shape depends only on the records
-they contain, not on the order of the changes that produced them. Two
+they contain and a secret of the collection ({{objects}}), not on the
+order of the changes that produced them. Two
 devices that reach the same state therefore produce the same trees,
 which keeps merges cheap and deduplication effective.
 
@@ -1078,6 +1088,13 @@ ciphertext that decrypts to different content under different keys.
 Objects are padded to a small set of sizes before encryption, so that
 their sizes reveal only a few bits of information about their content.
 
+Chunk boundaries and the shape of trees ({{data-model}}) are computed
+with a secret of the collection. Otherwise the sizes of a file's
+chunks would let a gateway recognize known content, and the shape of a
+tree would let it test guesses of record names. The functions that use
+the secret MUST NOT let it be recovered from the sizes and shapes that
+gateways observe {{CHUNKING}}.
+
 Each object has a cleartext header with its type and the hashes of the
 objects it references. Gateways use these headers to work out what to
 send and what to reclaim. They reveal the shape of the graph, but no
@@ -1487,7 +1504,8 @@ disable deduplication at the cost of storage.
 
 A removed member that colludes with a gateway can tell which of the
 objects it knew are still referenced, and therefore which records
-changed after its removal, but not how they changed.
+changed after its removal, but not how they changed. It also still
+knows the secret that shapes chunks and trees ({{objects}}).
 
 Content written by other members, and content arriving through
 bridges, is untrusted input to the parsers on every device.
