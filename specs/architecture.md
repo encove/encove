@@ -369,13 +369,11 @@ contain collections, and collections contain records.
 | Record | Application data | One item, such as a message or a file |
 {: #tab-levels title="Levels of Organization"}
 
-A cove gathers the collections of a group of people under one
-administration: a household, a team, or an organization. Each cove is
-hosted by one home gateway. Its administrators admit accounts as
-members, including accounts on other gateways, and decide who may
-create collections. Cove membership determines who can be given access
-to collections, which collections an account can join without an
-invitation ({{access}}), and who uses the cove's resources.
+Each cove is hosted by one home gateway. Its administrators admit
+accounts as members, including accounts on other gateways, and decide
+who may create collections. Cove membership determines who can be
+given access to collections, which collections an account can join
+without an invitation ({{access}}), and who uses the cove's resources.
 
 The cove's membership list, including its administrators, its policy,
 its home gateway, and the version of its data structures
@@ -389,13 +387,10 @@ version. The identifier is therefore unique even for coves created
 with the same members, binds the cove to its creator, and does not
 depend on where the cove is hosted ({{migration}}).
 
-A collection belongs to exactly one cove and is the unit of access,
-encryption, and history. Its access list names the member accounts
-that can read it and those that can write to it, all of which must be
-members of the cove. A cove can contain any number of collections, so
-it can grow to the size of an organization while each collection stays
-the size of a group that shares data directly. {{rationale-hierarchy}}
-explains this choice.
+A collection belongs to exactly one cove. Its access list names the
+member accounts that can read it and those that can write to it, all
+of which must be members of the cove. {{rationale-hierarchy}} explains
+why access and encryption are per collection rather than per cove.
 
 Collections are unlisted by default: an account learns of one when it
 is given access, by invitation or out of band. A collection's
@@ -458,11 +453,8 @@ account is an ordinary member, so every member of a collection can see
 that it has access. A collection that predates the requirement adds
 the account in its next Commit that changes the access list.
 
-Collections are sized for groups of people who share data directly. A
-collection has at most on the order of a thousand member accounts, the
-size of the largest group chats in current messengers. Because each
-account is one virtual client, the collection's MLS group has one leaf
-per account, however many devices each account has.
+A collection has at most on the order of a thousand member accounts,
+the size of the largest group chats in current messengers.
 
 Two kinds of collection serve larger audiences, with few writers and
 many readers:
@@ -529,11 +521,10 @@ This structure has several consequences:
   the history that led to it. Earlier revisions can be fetched later,
   or not at all.
 
-* Synchronization works by comparing heads. Each object lists the
-  hashes of the objects it references in a cleartext header, so a
-  gateway can work out which objects a device is missing and send them
-  in one exchange, as a git server does. A device can leave out large
-  blobs and fetch them when needed.
+* Synchronization works by comparing heads. From the references in
+  object headers ({{objects}}), a gateway works out which objects a
+  device is missing and sends them in one exchange, as a git server
+  does. A device can leave out large blobs and fetch them when needed.
 
 * By default, writes never conflict at the gateway. A gateway accepts
   any revision from a writer whose referenced objects it holds, so
@@ -549,12 +540,12 @@ This structure has several consequences:
   race fetches the new head and writes again. Devices treat two
   revisions with the same parent as a fork ({{malicious-gateway}}).
   Each collection's update mode, concurrent or linear, follows from
-  its schema and is recorded with its access list ({{groups}}), so
-  that members and gateways agree on it.
+  its schema and is recorded with its access list ({{groups}}).
 
 * History is tamper-evident. The hash of a revision covers its parents
-  and its root tree, so authenticating a revision authenticates
-  both the state it records and all history before it.
+  and its root tree, and the hash of a tree covers the objects it
+  references, so authenticating a revision ({{signatures}})
+  authenticates both the state it records and all history before it.
 
 * Large data is split into chunks at content-defined boundaries, so an
   edit to a large file transfers only the chunks that changed.
@@ -652,7 +643,10 @@ valid Commit for each epoch and rejects others, and holds the
 authoritative copy of the collection's objects. This follows the hub
 model of the MIMI architecture {{I-D.ietf-mimi-arch}}, in which one
 hub server controls each room and follower servers interact only with
-the hub.
+the hub. The alternative to a single authority that orders Commits is
+a consensus protocol between gateways; one home gateway is simpler and
+keeps a cove's collections together, at the cost that it can block
+membership changes ({{malicious-gateway}}).
 
 Devices never talk to remote gateways. For a collection in a cove
 hosted elsewhere, the device's gateway follows the home gateway on the
@@ -840,8 +834,10 @@ gateways involved, but not which devices act for each account
 ({{metadata}}). {{rationale-public}} explains this choice.
 
 Encove uses MLS for key agreement and membership only. Collection data
-is not sent as MLS application messages; it is stored as objects,
-encrypted under keys derived from MLS, as described below.
+is not sent as MLS application messages, which would tie its
+readability to the epoch in which it was sent, while synchronized data
+must remain readable by future devices. It is stored as objects,
+encrypted under longer-lived keys derived from MLS ({{history}}).
 
 ## Virtual Clients {#virtual-clients}
 
@@ -1054,11 +1050,6 @@ revision to another writer, and a revision proves nothing to anyone
 outside the collection ({{rationale-deniability}}). Schemas that need
 non-repudiation can additionally require a signature on each revision,
 as public collections do ({{access}}).
-
-Object hashes chain from each revision through its trees to its
-blobs, and through its parents to all earlier revisions.
-Authenticating a revision therefore authenticates everything it
-references.
 
 ## Post-Quantum Security {#pq}
 
@@ -1495,19 +1486,15 @@ access, including large archives it never stores.
 ## Membership Visible to Gateways {#rationale-public}
 
 RFC 9420 recommends sending handshake messages as PrivateMessage unless
-the Delivery Service needs to examine them. Encove's gateways do: they
-choose the first valid Commit of each epoch, check that access lists
-name only members of the cove and that every leaf belongs to an
-account on the list, enforce access to stored objects, and accept
-external Commits, which MLS sends as PublicMessage in any case. Encove
-therefore sends Commits as PublicMessage, with credentials that name
-accounts. An account's own gateway checks its devices in the same way
-in the account collection.
+the Delivery Service needs to examine them. Encove's gateways do, for
+the checks described in {{groups}} and {{virtual-clients}}, and MLS
+sends external Commits as PublicMessage in any case. Encove therefore
+sends Commits as PublicMessage, with credentials that name accounts.
 
 Hiding membership from gateways would also hide less than it appears
 to, because a gateway learns the memberships of the accounts it serves
 from their traffic. Three alternatives were considered. Sending
-Commits as PrivateMessage would give up the checks above.
+Commits as PrivateMessage would give up those checks.
 Per-collection pseudonyms would keep checks on signatures and roles,
 but gateways could no longer check that access lists name only cove
 members, or that a leaf belongs to the account it claims. The
@@ -1570,21 +1557,6 @@ deniable. Its cost is that writers can impersonate each other within a
 collection. A symmetric key cannot provide both deniability and
 attribution among writers; Encove chooses deniability, and lets schemas
 that need non-repudiation require signatures.
-
-## MLS for Key Agreement Only {#rationale-mls}
-
-Sending collection data as MLS application messages would tie its
-readability to the epoch in which it was sent, while synchronized data
-must remain readable by future devices. Encove uses MLS for membership
-and key agreement, and derives longer-lived storage keys from it.
-
-## One Home Gateway per Cove {#rationale-home}
-
-Ordering Commits requires a single authority per group or a consensus
-protocol between gateways. A single home gateway per cove, as in MIMI,
-is simpler and keeps a cove's collections together; its cost is that
-the home gateway can block membership changes, which moving the cove
-remedies ({{migration}}).
 
 
 # Relationship to Other Work {#related}
