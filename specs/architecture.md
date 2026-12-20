@@ -249,60 +249,51 @@ emulator clients, each account's virtual client represents it in
 collections, and the account collection is its emulation group.
 
 Account:
-: A user's identity at a gateway, addressed as `local@domain`. An
-  account has an identity key and a signed list of devices.
+: A user's identity at a gateway, addressed as `local@domain`
+  ({{identity}}).
 
 Device:
-: One installation of client software. A device holds private keys
-  that never leave it. It is a member of its account collection's MLS
-  group, and operates its account's virtual client in the collections
-  it synchronizes.
+: One installation of client software, holding private keys that
+  never leave it.
 
 Gateway:
 : A server that stores ciphertext and relays messages for the devices
   of its accounts, and communicates with other gateways on their
-  behalf. A gateway holds no keys that decrypt content.
+  behalf ({{federation}}).
 
 Cove:
-: A set of collections under common administration, hosted by one
-  home gateway. A cove typically belongs to a household, a team, or an
-  organization; a person on their own has a cove of one.
+: A set of collections under common administration ({{hierarchy}}). A
+  cove typically belongs to a household, a team, or an organization; a
+  person on their own has a cove of one.
 
 Collection:
 : The unit of access, encryption, and history: one MLS group, the list
-  of accounts that can access it, and a graph of revisions. A
-  collection has at most on the order of a thousand member accounts.
+  of accounts that can access it, and a graph of revisions
+  ({{access}}, {{data-model}}).
 
 Account collection:
-: A collection shared only among the devices of one account, holding
-  the account's private keys and its list of accessible collections.
-  Its MLS group is the emulation group for the account's virtual
-  client. It is hosted by the account's gateway and is not part of any
-  cove.
+: A collection shared only among the devices of one account, hosted by
+  the account's gateway outside any cove ({{virtual-clients}}).
 
 Virtual client:
-: The single MLS client that represents an account in the MLS group of
-  every collection the account belongs to. The account's devices
-  operate it jointly ({{virtual-clients}}).
+: The single MLS client that represents an account in every collection
+  the account belongs to ({{virtual-clients}}).
 
 Home gateway:
-: The gateway that hosts a cove. It orders the MLS handshake messages
-  of the cove's collections and holds the authoritative copy of their
-  objects.
+: The gateway that hosts a cove ({{federation}}).
 
 Follower gateway:
 : Any other gateway serving an account that is a member of the cove.
 
 Object:
 : An immutable encrypted byte string, identified by the hash of its
-  ciphertext. Every object is a blob, a tree, or a revision.
+  ciphertext: a blob, a tree, or a revision ({{objects}}).
 
 Blob:
 : An object holding record content, or one chunk of it.
 
 Tree:
-: An object that maps names to other objects, together with the keys
-  needed to decrypt them.
+: An object that maps names to other objects.
 
 Revision:
 : An authenticated object that records a complete state of a collection as a
@@ -311,9 +302,7 @@ Revision:
   avoids that term because Commit has a different meaning in MLS.
 
 Head:
-: A revision that is not a parent of any other revision. After
-  concurrent changes a collection has several heads, until a device
-  merges them.
+: A revision that is not a parent of any other revision.
 
 Record:
 : An application-level item, such as a mail message, a contact, or a
@@ -321,16 +310,16 @@ Record:
 
 Schema:
 : A specification of record types and their merge rules for one
-  application, including whether collections that use it allow
-  concurrent heads and which history policy they use by default.
+  application.
 
 Inbox:
 : A per-account queue for items sealed to the account by senders that
-  share no collection with it, and for data arriving through a bridge.
+  share no collection with it, and for data arriving through a bridge
+  ({{inbox}}).
 
 Bridge:
 : A gateway component that translates between Encove and an existing
-  protocol.
+  protocol ({{bridges}}).
 
 
 # Architecture Overview {#overview}
