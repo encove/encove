@@ -892,8 +892,7 @@ from the account collection, update the virtual client's leaf in every
 collection the account belongs to (rejoining those whose state no
 remaining device holds), and replace the KeyPackages the account has
 published. Until those updates are complete, the removed device can
-still read new data in the collections not yet updated
-({{security-considerations}}).
+still read new data in the collections not yet updated.
 
 The account's gateway hosts the account collection, so it validates
 changes to an account's devices against its signed device list, just
@@ -1364,9 +1363,9 @@ This entire document is about security; {{security-goals}} and
 {{threat-model}} describe the goals and the threat model, in the
 spirit of {{RFC3552}}. This section collects residual risks.
 
-Stored data has no forward secrecy against current members. History
-from joining, and retention limits, reduce the amount of data exposed
-by a single compromised device.
+Stored data has no forward secrecy against current members
+({{history}}); history from joining and retention limits reduce the
+amount of data that a single compromised device exposes.
 
 A writer can replace a collection's state with arbitrary content.
 Earlier revisions remain available for the retention period, so
@@ -1387,17 +1386,14 @@ account is only as safe as the weakest of its recovery devices. An
 account that loses all its devices and has no recovery device loses
 its identity key and all data that only it could read.
 
-A gateway that refuses a Commit removing a compromised account, or
-updating an account's leaf after one of its devices was removed,
-prevents post-compromise recovery for that collection. Clients SHOULD
-warn users when such a Commit is not accepted within a reasonable
-time.
+A gateway can prevent post-compromise recovery for a collection by
+refusing the Commit that would provide it ({{malicious-gateway}}).
+Clients SHOULD warn users when such a Commit is not accepted within a
+reasonable time.
 
-An account's devices trust each other fully: any one of them can act
-as the account's virtual client in every collection the account
-belongs to. Removing a device is not atomic. Until the remaining
-devices have updated the account's leaf in a collection, the removed
-device can still read data written to it.
+An account's devices trust each other fully: a compromised device can
+act as the account in each of its collections until it has been
+removed and the account's leaf there updated ({{virtual-clients}}).
 
 Forward secrecy for a collection is bounded by the slowest device that
 synchronizes it. Devices that skip a collection's handshake messages
@@ -1411,10 +1407,6 @@ collision resistance. A gateway that withholds the objects a device
 needs has the same effect as dropping the message, which a malicious
 gateway can do anyway.
 
-A device that has been offline may be shown an outdated state of a
-collection. Devices keep the heads they last saw, and treat any state
-that does not descend from them as a rollback.
-
 Deduplication reveals to gateways when the same content is stored
 twice within one collection. Collections where this matters can
 disable deduplication at the cost of storage.
@@ -1425,10 +1417,6 @@ changed after its removal, but not how they changed.
 
 Content written by other members, and content arriving through
 bridges, is untrusted input to the parsers on every device.
-
-Compromise of a gateway, including through a misissued certificate
-for its domain, gives an attacker the capabilities of a malicious
-gateway ({{malicious-gateway}}) but no access to content.
 
 
 # Privacy Considerations
