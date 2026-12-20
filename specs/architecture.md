@@ -218,8 +218,9 @@ Provider independence:
 The following are out of scope:
 
 * Hiding communication patterns, such as who shares data with whom and
-  when, from the user's own gateway. Metadata-private techniques such
-  as mix networks or private information retrieval are not used.
+  when, from the user's own gateway or from an adversary that observes
+  the whole network. Metadata-private techniques such as mix networks
+  or private information retrieval are not used.
 
 * Replacing existing protocols on the wire. Interoperability with them
   happens through bridges at the edges ({{bridges}}).
@@ -228,8 +229,11 @@ The following are out of scope:
   merging. This happens on devices or, for data arriving through a
   bridge, before encryption.
 
-* Protecting a device that is currently compromised, beyond the
-  post-compromise security that MLS provides.
+* Protecting a device that is currently compromised, or whose user is
+  coerced into unlocking it, beyond the post-compromise security that
+  MLS provides.
+
+* Resisting side-channel attacks on implementations.
 
 
 # Conventions and Definitions {#definitions}
@@ -1152,66 +1156,72 @@ Bounded metadata:
 : Gateways learn only the metadata listed in {{metadata}}.
 
 Encove does not aim to provide forward secrecy for stored data against
-current members ({{history}}), or availability against the user's own
-gateway: a gateway can always refuse service. Moving to another gateway
-is the remedy for the latter.
+current members ({{history}}), or availability against a gateway that
+refuses service ({{malicious-gateway}}).
 
 
 # Threat Model {#threat-model}
 
+This section describes the adversaries against which the security
+goals are evaluated. Threats that Encove does not address are listed
+in {{non-goals}}.
+
 ## Adversaries {#adversaries}
 
 Network attacker:
-: Controls the network between all parties: it can observe, drop,
-  delay, replay, and inject packets. It cannot break the cryptographic
-  algorithms. It learns which devices and gateways communicate, when,
-  and how much.
+: Controls the network between all parties, but cannot break the
+  cryptographic algorithms.
 
 Honest-but-curious gateway:
-: Follows the protocol but records everything it sees. It learns the
-  metadata in {{metadata}}, and nothing about content.
+: Follows the protocol but records everything it sees.
 
 Malicious gateway:
 : Deviates from the protocol arbitrarily. This includes the user's own
   gateway, the home gateway of a cove, and any follower gateway, as
   well as an attacker who has compromised one of them or obtained a
-  certificate for its domain. Its capabilities are discussed in
-  {{malicious-gateway}}.
+  certificate for its domain.
 
 Cove administrator:
-: Admits accounts to a cove and sets its policy. Unless it is also a
-  member of a collection, it can neither read that collection nor
-  grant access to it, except that it can admit an account of its own
-  to the cove and join collections open to the whole cove.
+: Admits accounts to a cove and sets its policy, without necessarily
+  being a member of its collections.
 
 Malicious member:
-: An account on a collection's access list, or one of its devices. It
-  can read everything the history policy allows. With the writer role,
-  it can write revisions, including ones that remove or corrupt the
-  current state; earlier revisions remain available for the retention
-  period. With the administrator role, it can grant access to other
-  accounts. It may try to deceive or attack other members.
+: An account on a collection's access list, in any role ({{access}}),
+  or one of its devices.
 
 Removed member:
-: A former member of a collection. It keeps all keys and data it
+: A former member of a collection, which keeps all keys and data it
   obtained while it was a member, and may collude with a gateway.
 
 Compromised device:
 : An attacker who has obtained the state of a member device,
-  temporarily or persistently. While the compromise lasts, it has
-  every capability of that device. Because devices jointly operate
-  their account's virtual client, this includes acting as the account
-  in every collection the account belongs to.
+  temporarily or persistently, and with it the ability to operate the
+  account's virtual client ({{virtual-clients}}).
 
 External sender:
-: Anyone who can send items to an account's inbox, either through
-  sealed delivery or through a bridge. It may send unwanted or
-  malicious content.
+: Anyone who can send items to an account's inbox, through sealed
+  delivery or through a bridge.
 
 Future quantum adversary:
 : Records traffic and stored ciphertext today, in order to break
   traditional public-key cryptography once a cryptographically
   relevant quantum computer exists.
+
+{{tab-threats}} lists what each adversary can and cannot do;
+{{malicious-gateway}} gives the details for gateways.
+
+| Adversary | Can | Cannot |
+|---|---|---|
+| Network attacker | Observe who communicates, when, and how much; drop, delay, replay, and inject packets | Read or modify any protocol data |
+| Honest-but-curious gateway | Learn metadata ({{metadata}}) | Learn content |
+| Malicious gateway | Deny service; delete data; withhold revisions; block Commits; substitute keys | Read or forge data; grant access; roll back or fork undetected; hide key substitution |
+| Cove administrator | Admit accounts, including its own; set cove policy; join collections open to the cove | Read or grant access to other collections it is not a member of |
+| Malicious member | Read what the history policy allows; write revisions as a writer, attributing them to any writer; grant access as an administrator | Write revisions as a reader; erase history within the retention period; give members different plaintexts for one object |
+| Removed member | Keep data it already had | Read data written after removal; recognize new deduplicated content |
+| Compromised device | Act as its account in every collection while compromised | Read data written after its removal and the account's leaf updates |
+| External sender | Fill the inbox; send unwanted or malicious content | Read anything in the account |
+| Future quantum adversary | Nothing beyond a classical adversary, if the post-quantum algorithms hold | Decrypt recorded traffic or stored data; impersonate devices |
+{: #tab-threats title="Adversary Capabilities"}
 
 ## Malicious Gateways {#malicious-gateway}
 
@@ -1263,23 +1273,6 @@ Commits blocks membership changes; devices detect this when their
 Commit is not accepted, and the remedy is to move the cove to another
 home gateway ({{migration}}).
 
-## Summary {#threat-summary}
-
-{{tab-threats}} summarizes what each adversary can learn and do.
-
-| Adversary | Can | Cannot |
-|---|---|---|
-| Network attacker | Observe traffic volume and timing; deny service | Read or modify any protocol data |
-| Honest-but-curious gateway | Learn metadata ({{metadata}}) | Learn content |
-| Malicious gateway | Deny service; delete data; withhold revisions; block Commits; substitute keys | Read or forge data; grant access; roll back or fork undetected; hide key substitution |
-| Cove administrator | Admit accounts; set cove policy; join collections open to the cove | Read or grant access to other collections it is not a member of |
-| Malicious member | Read what the history policy allows; write revisions as a writer, attributing them to any writer; grant access as an administrator | Write revisions as a reader; erase history within the retention period; give members different plaintexts for one object |
-| Removed member | Keep data it already had | Read data written after removal; recognize new deduplicated content |
-| Compromised device | Act as its account in every collection while compromised | Read data written after its removal and the account's leaf updates |
-| External sender | Fill the inbox; send malicious content | Read anything in the account |
-| Future quantum adversary | Nothing beyond a classical adversary, if the post-quantum algorithms hold | Decrypt recorded traffic or stored data; impersonate devices |
-{: #tab-threats title="Adversary Capabilities"}
-
 ## Trust Assumptions {#trust-assumptions}
 
 The security goals rely on the following assumptions:
@@ -1295,22 +1288,6 @@ The security goals rely on the following assumptions:
 
 * Users or their devices verify identity keys, either through key
   transparency or out of band.
-
-## Out of Scope {#out-of-scope}
-
-The following threats are not addressed:
-
-* Traffic analysis by a global passive adversary.
-
-* Attacks on a device while it is compromised, beyond the recovery
-  that post-compromise security provides.
-
-* Coercion of users to unlock their devices.
-
-* Side-channel attacks on implementations.
-
-* Denial of service by a user's own gateway, beyond the ability to
-  move to another gateway.
 
 
 # Metadata Visible to Gateways {#metadata}
