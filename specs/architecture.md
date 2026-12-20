@@ -1296,11 +1296,9 @@ device, but not why.
 
 # Operational Considerations {#operational}
 
-Cove administration:
-: Coves are the natural unit for quotas, accounting, and
-  administration. A household or a small team can share a cove on a
-  hosted gateway; an organization can run its own gateway for its
-  cove.
+Cove hosting:
+: A household or a small team can share a cove on a hosted gateway; an
+  organization can run its own gateway for its cove.
 
 Abuse handling:
 : Gateways cannot inspect content after ingress. Abuse controls rely
@@ -1309,9 +1307,7 @@ Abuse handling:
 
 Storage accounting:
 : Quotas are measured in padded sizes, and include the large MLS
-  objects that gateways store for each collection ({{slim}}). Gateways
-  reclaim objects that no retained revision reaches, using the
-  references in object headers.
+  objects that gateways store for each collection ({{slim}}).
 
 Virtual client KeyPackages:
 : An account's gateway stores KeyPackages for the account's virtual
@@ -1324,14 +1320,9 @@ Backups and restores:
   rollback. Devices then send the gateway the revisions and objects it
   no longer holds, using the same exchange as for new revisions.
 
-Key transparency:
-: Each gateway operates, or delegates operation of, a transparency log
-  for its accounts' keys ({{identity}}).
-
-Migration:
+Account migration:
 : An account can move to another gateway by publishing new discovery
-  records and transferring its ciphertext. A cove moves to another home
-  gateway as described in {{migration}}.
+  records and transferring its ciphertext.
 
 Self-hosting:
 : Running a gateway requires a domain, a WebPKI certificate for it,
