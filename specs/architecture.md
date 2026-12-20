@@ -753,14 +753,18 @@ Some data reaches an account from outside any collection it shares
 with the sender: invitations to collections, data from users who share
 no collection with the account, and data arriving through a bridge.
 Such items are sealed with HPKE {{RFC9180}} to the account's ingest key
-and placed in the account's inbox. The ingest key is published
-alongside the account's identity key.
+and placed in the account's inbox. The ingest key is signed by the
+account's identity key ({{identity}}), so a gateway cannot substitute
+it.
 
 The private ingest key is kept in the account collection, so any of
 the account's devices can open the inbox. A device that opens an item
 files it into the appropriate collection and acknowledges it, after
 which the gateway deletes it. The ingest key is replaced whenever a
-device is removed from the account.
+device is removed from the account, and at regular intervals. Devices
+delete an earlier private ingest key from the account collection once
+the items sealed to it have been filed, so that a device compromised
+later opens fewer of the items a gateway may have kept.
 
 ## Bridges {#bridges}
 
@@ -772,8 +776,11 @@ Data that arrives through a bridge is plaintext to the receiving
 gateway. The gateway performs any processing that requires plaintext,
 such as authenticating the sender or filtering unwanted content, seals
 the result to the recipient account's ingest key, places it in the
-inbox, and discards the plaintext. Ingress is the last point at which
-any server can process the content.
+inbox, and discards the plaintext. It authenticates the sealed item
+with a key that the account's devices share with it for this purpose,
+so that devices can tell an item their gateway accepted through a
+bridge from one that another sender sealed to resemble it. Ingress is
+the last point at which any server can process the content.
 
 Data sent to a recipient outside Encove leaves through a bridge in
 plaintext. Between Encove users, the sending device seals data itself,
