@@ -1164,11 +1164,14 @@ it: a reader cannot write, even with the help of a malicious gateway.
 Members therefore know that a revision was written by a writer of the
 collection, and which account it names, but writers can attribute a
 revision to another writer, and a revision proves nothing to anyone
-outside the collection ({{rationale-deniability}}). A write
-authorization does show anyone who holds it that the account was
-writing to the collection in that epoch, though not what it wrote. Schemas that need
-non-repudiation can additionally require a signature on each revision,
-as public collections do ({{access}}).
+outside the collection ({{rationale-deniability}}). The risk that
+writers impersonate each other grows with their number. Schemas that
+need attribution among many writers, or non-repudiation, can
+additionally require a signature on each revision, as public
+collections do ({{access}}).
+
+A write authorization does show anyone who holds it that the account
+was writing to the collection in that epoch, though not what it wrote.
 
 ## Closing Epochs {#epochs}
 
