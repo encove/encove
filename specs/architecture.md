@@ -897,12 +897,22 @@ its access list.
 
 An account recovers from losing its devices through recovery devices:
 entries in its signed device list whose keys are normally kept offline.
-Recovering means bringing one online. Because it is on the device list,
-it can rejoin the account collection with an external Commit, and the
-account collection holds the account's identity key and the keys and
-state of all its collections, so the account keeps its identity and
-its data. Account collections therefore use full history ({{history}}),
-so that a recovery device can read keys written after it was enrolled.
+Whenever the account collection moves to a new epoch, the device that
+sends the Commit seals the new storage key to each recovery device
+with HPKE {{RFC9180}}, and the account's gateway keeps the result.
+
+Recovering means bringing a recovery device online. It opens the
+latest sealed storage key and, because account collections use full
+history ({{history}}), can then read the whole account collection,
+which holds the account's identity key and the keys and state of all
+its collections. Because it is on the device list, it then rejoins the
+account collection with an external Commit, so the account keeps its
+identity and its data.
+
+The key of a recovery device is therefore a long-term decryption key
+for the whole account: with the sealed storage keys, which the gateway
+holds, it opens everything the account can read, including data
+written after the recovery device was enrolled.
 
 A recovery device can take several forms:
 
@@ -1392,7 +1402,9 @@ part of its group state, and depend on full members to keep them up to
 date {{I-D.ietf-mls-partial}}.
 
 Each recovery device can act as the account ({{recovery}}), so an
-account is only as safe as the weakest of its recovery devices. An
+account is only as safe as the weakest of its recovery devices. Since
+the gateway holds the sealed storage keys, only the entropy of a
+recovery code protects the account from its gateway. An
 account that loses all its devices and has no recovery device loses
 its identity key and all data that only it could read.
 
