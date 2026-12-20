@@ -486,7 +486,13 @@ Public collections:
   administrators, and its revisions, trees, and blobs are stored
   unencrypted. Revisions are signed rather than authenticated with a
   writer key ({{signatures}}), so that readers can verify who wrote
-  them and detect tampering. Anyone can fetch a public collection, and
+  them and detect tampering. Readers are not members of the MLS group,
+  so administrators also sign each version of the access list, which
+  names the version it replaces and the time until which readers may
+  rely on it, and each revision names the version under which it was
+  signed. A reader accepts revisions only from writers on a version
+  that is still current, and treats an earlier version than one it has
+  seen as a rollback. Anyone can fetch a public collection, and
   gateways can cache and relay it freely.
 
 Large collections:
