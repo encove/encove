@@ -823,6 +823,17 @@ if every leaf belongs to an account on the access list, and every
 account on the access list is a member of the cove and the list meets
 the cove's policy ({{hierarchy}}, {{access}}).
 
+An entry in an access list, like an entry in a cove's membership list,
+names an account by its address together with its identity key at the
+time the entry was made. Members and gateways accept a leaf for that
+account, including one added by an external Commit, only if its
+credential is certified by that identity key or by a later key in the
+account's chain ({{identity}}). A gateway that presents another key
+for a member's address is therefore refused, not merely detected, and
+so is a provider that gives the address to someone else. Key
+transparency protects what remains: the first time an account is
+added.
+
 Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
@@ -1313,8 +1324,8 @@ The security goals rely on the following assumptions:
 * The cryptographic algorithms in use are secure, and the hybrid
   constructions remain secure if either of their components is.
 
-* Users or their devices verify identity keys, either through key
-  transparency or out of band.
+* Users or their devices verify the identity key of an account when
+  they first add it, either through key transparency or out of band.
 
 
 # Metadata Visible to Gateways {#metadata}
