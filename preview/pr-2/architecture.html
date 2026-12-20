@@ -1,0 +1,3623 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Encove: Architecture and Threat Model for End-to-End Encrypted Storage and Synchronization</title>
+<meta content="Dirkjan Ochtman" name="author">
+<meta content="
+       Encove is a set of protocols for storing and synchronizing end-to-end
+encrypted data across a person's devices, and between people and
+organizations. Data is organized in collections, each shared by a
+group of up to about a thousand people and stored as a git-like graph
+of encrypted, content-addressed revisions. Always-online gateways
+store, order, and relay this ciphertext on behalf of their users, and
+federate with each other, without access to the keys needed to read
+it. Group key agreement uses Messaging Layer Security (MLS), in which
+each account appears as a single virtual client operated by its
+devices. 
+       This document describes the Encove architecture, the roles of its
+components, the security goals it aims to achieve, and the threat
+model under which those goals are evaluated. The wire protocol is
+specified separately. 
+    " name="description">
+<meta content="rfc-tools 0.1.0" name="generator">
+<meta content="end-to-end encryption" name="keyword">
+<meta content="synchronization" name="keyword">
+<meta content="storage" name="keyword">
+<meta content="MLS" name="keyword">
+<meta content="federation" name="keyword">
+<meta content="draft-ochtman-encove-architecture-latest" name="ietf.draft">
+<!-- Generator version information:
+  rfc-tools 0.1.0
+-->
+<link href="architecture.md" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<script type="application/javascript">async function addMetadata(){try{const e=document.styleSheets[0].cssRules;for(let t=0;t<e.length;t++)if(/#identifiers/.exec(e[t].selectorText)){const a=e[t].cssText.replace("#identifiers","#external-updates");document.styleSheets[0].insertRule(a,document.styleSheets[0].cssRules.length)}}catch(e){console.log(e)}const e=document.getElementById("external-metadata");if(e)try{var t,a="",o=function(e){const t=document.getElementsByTagName("meta");for(let a=0;a<t.length;a++)if(t[a].getAttribute("name")===e)return t[a].getAttribute("content");return""}("rfc.number");if(o){t="https://www.rfc-editor.org/rfc/rfc"+o+".json";try{const e=await fetch(t);a=await e.json()}catch(e){t=document.URL.indexOf("html")>=0?document.URL.replace(/html$/,"json"):document.URL+".json";const o=await fetch(t);a=await o.json()}}if(!a)return;e.style.display="block";const s="",d="https://datatracker.ietf.org/doc",n="https://datatracker.ietf.org/ipr/search",c="https://www.rfc-editor.org/info",l=a.doc_id.toLowerCase(),i=a.doc_id.slice(0,3).toLowerCase(),f=a.doc_id.slice(3).replace(/^0+/,""),u={status:"Status",obsoletes:"Obsoletes",obsoleted_by:"Obsoleted By",updates:"Updates",updated_by:"Updated By",see_also:"See Also",errata_url:"Errata"};let h="<dl style='overflow:hidden' id='external-updates'>";["status","obsoletes","obsoleted_by","updates","updated_by","see_also","errata_url"].forEach(e=>{if("status"==e){a[e]=a[e].toLowerCase();var t=a[e].split(" "),o=t.length,w="",p=1;for(let e=0;e<o;e++)p<o?w=w+r(t[e])+" ":w+=r(t[e]),p++;a[e]=w}else if("obsoletes"==e||"obsoleted_by"==e||"updates"==e||"updated_by"==e){var g,m="",b=1;g=a[e].length;for(let t=0;t<g;t++)a[e][t]&&(a[e][t]=String(a[e][t]).toLowerCase(),m=b<g?m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>, ":m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>",b++);a[e]=m}else if("see_also"==e){var y,L="",C=1;y=a[e].length;for(let t=0;t<y;t++)if(a[e][t]){a[e][t]=String(a[e][t]);var _=a[e][t].slice(0,3),v=a[e][t].slice(3).replace(/^0+/,"");L=C<y?"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>, ":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>, ":"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>",C++}a[e]=L}else if("errata_url"==e){var R="";R=a[e]?R+"<a href='"+a[e]+"'>Errata exist</a> | <a href='"+d+"/"+l+"'>Datatracker</a>| <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>":"<a href='"+d+"/"+l+"'>Datatracker</a> | <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>",a[e]=R}""!=a[e]?"Errata"==u[e]?h+=`<dt>More info:</dt><dd>${a[e]}</dd>`:h+=`<dt>${u[e]}:</dt><dd>${a[e]}</dd>`:"Errata"==u[e]&&(h+=`<dt>More info:</dt><dd>${a[e]}</dd>`)}),h+="</dl>",e.innerHTML=h}catch(e){console.log(e)}else console.log("Could not locate metadata <div> element");function r(e){return e.charAt(0).toUpperCase()+e.slice(1)}}window.removeEventListener("load",addMetadata),window.addEventListener("load",addMetadata);</script>
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">Encove Architecture</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Ochtman</td>
+<td class="center">Expires 23 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Network Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-ochtman-encove-architecture-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-20" class="published">20 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Informational</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-23">23 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">D. Ochtman</div>
+<div class="org">XavaMedia</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Encove: Architecture and Threat Model for End-to-End Encrypted Storage and Synchronization</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">Encove is a set of protocols for storing and synchronizing end-to-end
+encrypted data across a person's devices, and between people and
+organizations. Data is organized in collections, each shared by a
+group of up to about a thousand people and stored as a git-like graph
+of encrypted, content-addressed revisions. Always-online gateways
+store, order, and relay this ciphertext on behalf of their users, and
+federate with each other, without access to the keys needed to read
+it. Group key agreement uses Messaging Layer Security (MLS), in which
+each account appears as a single virtual client operated by its
+devices.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This document describes the Encove architecture, the roles of its
+components, the security goals it aims to achieve, and the threat
+model under which those goals are evaluated. The wire protocol is
+specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 23 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-goals" class="internal xref">Goals</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-non-goals" class="internal xref">Non-Goals</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-architecture-overview" class="internal xref">Architecture Overview</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-entities" class="internal xref">Entities</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-coves-and-collections" class="internal xref">Coves and Collections</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-access-and-selective-synchr" class="internal xref">Access and Selective Synchronization</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-revisions" class="internal xref">Revisions</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5">
+                <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-layers" class="internal xref">Layers</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.6">
+                <p id="section-toc.1-1.3.2.6.1"><a href="#section-3.6" class="auto internal xref">3.6</a>.  <a href="#name-versioning-and-agility" class="internal xref">Versioning and Agility</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.7">
+                <p id="section-toc.1-1.3.2.7.1"><a href="#section-3.7" class="auto internal xref">3.7</a>.  <a href="#name-gateways-and-federation" class="internal xref">Gateways and Federation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.8">
+                <p id="section-toc.1-1.3.2.8.1"><a href="#section-3.8" class="auto internal xref">3.8</a>.  <a href="#name-moving-a-cove" class="internal xref">Moving a Cove</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.9">
+                <p id="section-toc.1-1.3.2.9.1"><a href="#section-3.9" class="auto internal xref">3.9</a>.  <a href="#name-direct-device-connections" class="internal xref">Direct Device Connections</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.10">
+                <p id="section-toc.1-1.3.2.10.1"><a href="#section-3.10" class="auto internal xref">3.10</a>. <a href="#name-inbox-and-sealed-delivery" class="internal xref">Inbox and Sealed Delivery</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.11">
+                <p id="section-toc.1-1.3.2.11.1"><a href="#section-3.11" class="auto internal xref">3.11</a>. <a href="#name-bridges" class="internal xref">Bridges</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-cryptographic-design" class="internal xref">Cryptographic Design</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-identity-and-authentication" class="internal xref">Identity and Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-group-key-agreement" class="internal xref">Group Key Agreement</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-virtual-clients" class="internal xref">Virtual Clients</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.4">
+                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-account-recovery" class="internal xref">Account Recovery</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.5">
+                <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-large-mls-objects" class="internal xref">Large MLS Objects</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.6">
+                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-storage-keys-and-history" class="internal xref">Storage Keys and History</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.7">
+                <p id="section-toc.1-1.4.2.7.1"><a href="#section-4.7" class="auto internal xref">4.7</a>.  <a href="#name-object-keys-and-deduplicati" class="internal xref">Object Keys and Deduplication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.8">
+                <p id="section-toc.1-1.4.2.8.1"><a href="#section-4.8" class="auto internal xref">4.8</a>.  <a href="#name-authenticity-of-revisions" class="internal xref">Authenticity of Revisions</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.9">
+                <p id="section-toc.1-1.4.2.9.1"><a href="#section-4.9" class="auto internal xref">4.9</a>.  <a href="#name-post-quantum-security" class="internal xref">Post-Quantum Security</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-security-goals" class="internal xref">Security Goals</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-threat-model" class="internal xref">Threat Model</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-adversaries" class="internal xref">Adversaries</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-malicious-gateways" class="internal xref">Malicious Gateways</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-trust-assumptions" class="internal xref">Trust Assumptions</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-metadata-visible-to-gateway" class="internal xref">Metadata Visible to Gateways</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-operational-considerations" class="internal xref">Operational Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
+                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.2">
+                <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-design-rationale" class="internal xref">Design Rationale</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
+                <p id="section-toc.1-1.13.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-coves-and-collections-2" class="internal xref">Coves and Collections</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
+                <p id="section-toc.1-1.13.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-virtual-clients-2" class="internal xref">Virtual Clients</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.3">
+                <p id="section-toc.1-1.13.2.3.1"><a href="#appendix-A.3" class="auto internal xref">A.3</a>.  <a href="#name-membership-visible-to-gatew" class="internal xref">Membership Visible to Gateways</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.4">
+                <p id="section-toc.1-1.13.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-revision-graph" class="internal xref">Revision Graph</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.5">
+                <p id="section-toc.1-1.13.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-deniable-revisions" class="internal xref">Deniable Revisions</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-relationship-to-other-work" class="internal xref">Relationship to Other Work</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-open-issues" class="internal xref">Open Issues</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">Most personal and organizational data, such as mail, contacts,
+calendars, files, photos, and shared documents, is synchronized through
+services that hold it in plaintext. Those services can read, analyze,
+and disclose the data, and a breach of the service exposes it. Some
+products offer end-to-end encrypted synchronization, but each uses its
+own protocol, so users cannot choose a provider independently of their
+client software or move between providers.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">For messaging, the IETF has standardized end-to-end encrypted group key
+agreement in MLS <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span> and is working on interoperability between
+messaging providers <span>[<a href="#I-D.ietf-mimi-arch" class="cite xref">I-D.ietf-mimi-arch</a>]</span>. Storage and synchronization
+have no comparable standard. Synchronized data differs from messages
+in three ways that shape the design:<a href="#section-1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-3.1">
+          <p id="section-1-3.1.1">It is long-lived. A message is usually read soon after it is sent; a
+contact record or a file must stay readable for years, including by
+devices that did not exist when it was written.<a href="#section-1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.2">
+          <p id="section-1-3.2.1">It is mutable and edited concurrently. Several devices change the
+same records, often while offline, and their changes must converge.<a href="#section-1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.3">
+          <p id="section-1-3.3.1">It is large. A mailbox or photo library can hold millions of items
+and many gigabytes, so transfers must be incremental and should
+avoid duplication.<a href="#section-1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-4">Encove keeps such data in collections. Each collection is one MLS
+group and stores its data as a graph of encrypted revisions, much like
+a git repository, and each device chooses which of its user's
+collections to synchronize. Always-online gateways store and relay the
+ciphertext on behalf of their users, federate with each other, and
+bridge to existing protocols.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">This document describes the architecture (<a href="#overview" class="auto internal xref">Section 3</a>), the
+cryptographic design at a high level (<a href="#crypto" class="auto internal xref">Section 4</a>), the security goals
+(<a href="#security-goals" class="auto internal xref">Section 5</a>), the threat model (<a href="#threat-model" class="auto internal xref">Section 6</a>), and the
+metadata that remains visible to gateways (<a href="#metadata" class="auto internal xref">Section 7</a>). The Encove
+protocol <span>[<a href="#ENCOVE-PROTOCOL" class="cite xref">ENCOVE-PROTOCOL</a>]</span> specifies the wire format. Separate
+documents specify record schemas for applications such as mail.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<div id="goals">
+<section id="section-1.1">
+        <h3 id="name-goals">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-goals" class="section-name selfRef">Goals</a>
+        </h3>
+<p id="section-1.1-1">The architecture aims for the following:<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-1.1-2">
+          <dt id="section-1.1-2.1">Blind gateways:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.2">
+            <p id="section-1.1-2.2.1">Gateways never have access to content, including names, subjects,
+and titles. They see only ciphertext and the metadata that storage
+and synchronization inherently require (<a href="#metadata" class="auto internal xref">Section 7</a>).<a href="#section-1.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.3">Verifiable from any source:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.4">
+            <p id="section-1.1-2.4.1">Data is authenticated end-to-end, so any gateway, cache, or peer
+device can serve it without being trusted for integrity.<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.5">One mechanism for every sharing shape:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.6">
+            <p id="section-1.1-2.6.1">The same mechanism serves one person's devices, a household, a
+team, and an organization.<a href="#section-1.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.7">Federation:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.8">
+            <p id="section-1.1-2.8.1">Users of different gateways share data without any gateway gaining
+access to it.<a href="#section-1.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.9">Efficient synchronization:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.10">
+            <p id="section-1.1-2.10.1">The cost of bringing a device up to date grows with the amount of
+change, not with the size of the store, and a new device can start
+from the current state without fetching its history.<a href="#section-1.1-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.11">Selective synchronization:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.12">
+            <p id="section-1.1-2.12.1">Each device stores only the collections its user chooses for it.<a href="#section-1.1-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.13">Post-quantum confidentiality:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.14">
+            <p id="section-1.1-2.14.1">All key agreement resists "harvest now, decrypt later" attacks from
+the first version, with a defined path to post-quantum
+authentication.<a href="#section-1.1-2.14.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-1.1-2.15">Provider independence:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.1-2.16">
+            <p id="section-1.1-2.16.1">Users can move their account and data to another gateway.<a href="#section-1.1-2.16.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="non-goals">
+<section id="section-1.2">
+        <h3 id="name-non-goals">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-non-goals" class="section-name selfRef">Non-Goals</a>
+        </h3>
+<p id="section-1.2-1">The following are out of scope:<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1.2-2.1">
+            <p id="section-1.2-2.1.1">Hiding communication patterns, such as who shares data with whom and
+when, from the user's own gateway or from an adversary that observes
+the whole network. Metadata-private techniques such as mix networks
+or private information retrieval are not used.<a href="#section-1.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-2.2">
+            <p id="section-1.2-2.2.1">Replacing existing protocols on the wire. Interoperability with them
+happens through bridges at the edges (<a href="#bridges" class="auto internal xref">Section 3.11</a>).<a href="#section-1.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-2.3">
+            <p id="section-1.2-2.3.1">Server-side processing of content, such as search, filtering, or
+merging. This happens on devices or, for data arriving through a
+bridge, before encryption.<a href="#section-1.2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-2.4">
+            <p id="section-1.2-2.4.1">Protecting a device that is currently compromised, or whose user is
+coerced into unlocking it, beyond the post-compromise security that
+MLS provides.<a href="#section-1.2-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-2.5">
+            <p id="section-1.2-2.5.1">Resisting side-channel attacks on implementations.<a href="#section-1.2-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the MLS terms client, group, epoch, group context,
+Proposal, Commit, external Commit, Welcome, GroupInfo, KeyPackage,
+PublicMessage, and PrivateMessage as defined in <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span>, and the
+terms virtual client, emulator client, and emulation group as defined
+in <span>[<a href="#I-D.ietf-mls-virtual-clients" class="cite xref">I-D.ietf-mls-virtual-clients</a>]</span>. In this document, devices are the
+emulator clients, each account's virtual client represents it in
+collections, and the account collection is its emulation group.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-3">
+        <dt id="section-2-3.1">Account:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">
+          <p id="section-2-3.2.1">A user's identity at a gateway, addressed as <code>local@domain</code>
+(<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Device:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">
+          <p id="section-2-3.4.1">One installation of client software, holding private keys that
+never leave it.<a href="#section-2-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.5">Gateway:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.6">
+          <p id="section-2-3.6.1">A server that stores ciphertext and relays messages for the devices
+of its accounts, and communicates with other gateways on their
+behalf (<a href="#federation" class="auto internal xref">Section 3.7</a>).<a href="#section-2-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.7">Cove:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.8">
+          <p id="section-2-3.8.1">A set of collections under common administration (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>). A
+cove typically belongs to a household, a team, or an organization; a
+person on their own has a cove of one.<a href="#section-2-3.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.9">Collection:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.10">
+          <p id="section-2-3.10.1">The unit of access, encryption, and history: one MLS group, the list
+of accounts that can access it, and a graph of revisions
+(<a href="#access" class="auto internal xref">Section 3.3</a>, <a href="#data-model" class="auto internal xref">Section 3.4</a>).<a href="#section-2-3.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.11">Account collection:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.12">
+          <p id="section-2-3.12.1">A collection shared only among the devices of one account, hosted by
+the account's gateway outside any cove (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-2-3.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.13">Virtual client:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.14">
+          <p id="section-2-3.14.1">The single MLS client that represents an account in every collection
+the account belongs to (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-2-3.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.15">Home gateway:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.16">
+          <p id="section-2-3.16.1">The gateway that hosts a cove (<a href="#federation" class="auto internal xref">Section 3.7</a>).<a href="#section-2-3.16.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.17">Follower gateway:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.18">
+          <p id="section-2-3.18.1">Any other gateway serving an account that is a member of the cove.<a href="#section-2-3.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.19">Object:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.20">
+          <p id="section-2-3.20.1">An immutable encrypted byte string, identified by the hash of its
+ciphertext: a blob, a tree, or a revision (<a href="#objects" class="auto internal xref">Section 4.7</a>).<a href="#section-2-3.20.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.21">Blob:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.22">
+          <p id="section-2-3.22.1">An object holding record content, or one chunk of it.<a href="#section-2-3.22.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.23">Tree:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.24">
+          <p id="section-2-3.24.1">An object that maps names to other objects.<a href="#section-2-3.24.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.25">Revision:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.26">
+          <p id="section-2-3.26.1">An authenticated object that records a complete state of a collection as a
+root tree, and names the revisions it was derived from as its
+parents. Revisions play the role of commits in git; this document
+avoids that term because Commit has a different meaning in MLS.<a href="#section-2-3.26.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.27">Head:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.28">
+          <p id="section-2-3.28.1">A revision that is not a parent of any other revision.<a href="#section-2-3.28.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.29">Record:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.30">
+          <p id="section-2-3.30.1">An application-level item, such as a mail message, a contact, or a
+file, stored in trees and blobs.<a href="#section-2-3.30.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.31">Schema:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.32">
+          <p id="section-2-3.32.1">A specification of record types and their merge rules for one
+application.<a href="#section-2-3.32.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.33">Inbox:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.34">
+          <p id="section-2-3.34.1">A per-account queue for items sealed to the account by senders that
+share no collection with it, and for data arriving through a bridge
+(<a href="#inbox" class="auto internal xref">Section 3.10</a>).<a href="#section-2-3.34.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.35">Bridge:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.36">
+          <p id="section-2-3.36.1">A gateway component that translates between Encove and an existing
+protocol (<a href="#bridges" class="auto internal xref">Section 3.11</a>).<a href="#section-2-3.36.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="overview">
+<section id="section-3">
+      <h2 id="name-architecture-overview">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-architecture-overview" class="section-name selfRef">Architecture Overview</a>
+      </h2>
+<div id="entities">
+<section id="section-3.1">
+        <h3 id="name-entities">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-entities" class="section-name selfRef">Entities</a>
+        </h3>
+<p id="section-3.1-1"><a href="#fig-entities" class="auto internal xref">Figure 1</a> shows the main entities. Each device connects to
+exactly one gateway: the one serving its account. Gateways connect to
+each other on behalf of their devices. Devices can also connect to
+each other directly (<a href="#direct" class="auto internal xref">Section 3.9</a>).<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<span id="name-devices-gateways-and-a-brid"></span><div id="fig-entities">
+<figure id="figure-1">
+          <div class="alignLeft art-text artwork" id="section-3.1-2.1">
+<pre>
++-----------+  +-----------+              +-----------+
+| Device A1 |  | Device A2 |              | Device B1 |
++-----+-----+  +-----+-----+              +-----+-----+
+      |              |                          |
+      +------+-------+                          |
+             |                                  |
+     +-------+-------+                  +-------+-------+
+     |   Gateway A   +------------------+   Gateway B   |
+     |  example.org  |                  |  example.net  |
+     +-------+-------+                  +---------------+
+             |
+          Bridge
+             |
+    existing protocol
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-devices-gateways-and-a-brid" class="selfRef">Devices, Gateways, and a Bridge</a>
+          </figcaption></figure>
+</div>
+<p id="section-3.1-3">In the terms of the MLS architecture <span>[<a href="#RFC9750" class="cite xref">RFC9750</a>]</span>, gateways jointly
+provide the Delivery Service: they store and distribute KeyPackages,
+GroupInfo, and handshake messages, and they order Commits. They also
+provide a storage service, which the MLS architecture leaves to the
+application. The Authentication Service consists of account identity
+keys, which certify each account's devices and its virtual client,
+with bindings made verifiable through key transparency (<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="hierarchy">
+<section id="section-3.2">
+        <h3 id="name-coves-and-collections">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-coves-and-collections" class="section-name selfRef">Coves and Collections</a>
+        </h3>
+<p id="section-3.2-1">Encove data is organized in three levels (<a href="#tab-levels" class="auto internal xref">Table 1</a>): coves
+contain collections, and collections contain records.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<span id="name-levels-of-organization"></span><div id="tab-levels">
+<table class="center" id="table-1">
+          <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-levels-of-organization" class="selfRef">Levels of Organization</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Level</th>
+              <th class="text-left" rowspan="1" colspan="1">Unit of</th>
+              <th class="text-left" rowspan="1" colspan="1">Scale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Cove</td>
+              <td class="text-left" rowspan="1" colspan="1">Administration, hosting, quotas</td>
+              <td class="text-left" rowspan="1" colspan="1">One person to an organization; any number of collections</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Collection</td>
+              <td class="text-left" rowspan="1" colspan="1">Access, encryption, history</td>
+              <td class="text-left" rowspan="1" colspan="1">One account to about a thousand</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Record</td>
+              <td class="text-left" rowspan="1" colspan="1">Application data</td>
+              <td class="text-left" rowspan="1" colspan="1">One item, such as a message or a file</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+<p id="section-3.2-3">Each cove is hosted by one home gateway. Its administrators admit
+accounts as members, including accounts on other gateways, and decide
+who may create collections. Cove membership determines who can be
+given access to collections, which collections an account can join
+without an invitation (<a href="#access" class="auto internal xref">Section 3.3</a>), and who uses the cove's resources.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">The cove's membership list, including its administrators, its policy,
+its home gateway, and the version of its data structures
+(<a href="#agility" class="auto internal xref">Section 3.6</a>), is signed by a cove administrator at each change,
+starting from the account that created the cove. Each version names
+the one it replaces, so devices can verify the list and treat an
+earlier version as a rollback, as they do for revisions
+(<a href="#security-goals" class="auto internal xref">Section 5</a>). The first version includes a random value
+chosen by the creator, and the cove is identified by the hash of that
+version. The identifier is therefore unique even for coves created
+with the same members, binds the cove to its creator, and does not
+depend on where the cove is hosted (<a href="#migration" class="auto internal xref">Section 3.8</a>).<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.2-5">A collection belongs to exactly one cove. Its access list names the
+member accounts that can read it and those that can write to it, all
+of which must be members of the cove. <a href="#rationale-hierarchy" class="auto internal xref">Appendix A.1</a> explains
+why access and encryption are per collection rather than per cove.<a href="#section-3.2-5" class="pilcrow">¶</a></p>
+<p id="section-3.2-6">Collections are unlisted by default: an account learns of one when it
+is given access, by invitation or out of band. A collection's
+administrators can instead list it in the cove's directory, which the
+home gateway keeps in plaintext and every member of the cove can
+browse. An entry gives the collection's name, a description, and
+whether any member of the cove may join it or must ask an
+administrator (<a href="#access" class="auto internal xref">Section 3.3</a>). Each entry is signed by the administrator
+who listed the collection, so gateways can withhold entries but not
+forge them.<a href="#section-3.2-6" class="pilcrow">¶</a></p>
+<p id="section-3.2-7">Each account can access some of the collections in each cove it
+belongs to, and each of its devices chooses which of those to
+synchronize. The account's list of accessible collections, its private
+keys, and its devices' choices are kept in its account collection,
+which all its devices synchronize. <a href="#fig-hierarchy" class="auto internal xref">Figure 2</a> shows an example.<a href="#section-3.2-7" class="pilcrow">¶</a></p>
+<span id="name-a-cove-with-three-collectio"></span><div id="fig-hierarchy">
+<figure id="figure-2">
+          <div class="alignLeft art-text artwork" id="section-3.2-8.1">
+<pre>
++--------------------------------------------------------+
+| Cove "household", home gateway example.org             |
+|                                                        |
+|  +----------------+  +----------------+  +-----------+ |
+|  | Photos         |  | Alice's mail   |  | Groceries | |
+|  | alice, bob     |  | alice          |  | alice,    | |
+|  |                |  |                |  | bob, dana | |
+|  +----------------+  +----------------+  +-----------+ |
++--------------------------------------------------------+
+
+Account alice@example.org
+  laptop synchronizes:  Photos, Alice's mail, Groceries
+  phone synchronizes:   Alice's mail, Groceries
+  both synchronize:     the account collection
+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-a-cove-with-three-collectio" class="selfRef">A Cove With Three Collections, and One Account's Devices</a>
+          </figcaption></figure>
+</div>
+</section>
+</div>
+<div id="access">
+<section id="section-3.3">
+        <h3 id="name-access-and-selective-synchr">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-access-and-selective-synchr" class="section-name selfRef">Access and Selective Synchronization</a>
+        </h3>
+<p id="section-3.3-1">A collection's access list assigns each member account one of three
+roles:<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.3-2">
+          <dt id="section-3.3-2.1">Reader:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-2.2">
+            <p id="section-3.3-2.2.1">Can read the collection.<a href="#section-3.3-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.3-2.3">Writer:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-2.4">
+            <p id="section-3.3-2.4.1">Can also write revisions.<a href="#section-3.3-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.3-2.5">Administrator:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-2.6">
+            <p id="section-3.3-2.6.1">Can also change the access list.<a href="#section-3.3-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.3-3">An access list can also open a collection to the whole cove, as a
+reader or as a writer. Any member of the cove can then join without an
+invitation, adding itself to the access list with an external Commit
+(<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-3.3-3" class="pilcrow">¶</a></p>
+<p id="section-3.3-4">A cove's policy can require every collection in the cove to include a
+designated organizational account, as a reader or as an
+administrator. This serves organizations that must retain data, or
+keep access to collections when their members leave. The organizational
+account is an ordinary member, so every member of a collection can see
+that it has access. A collection that predates the requirement adds
+the account in its next Commit that changes the access list.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
+<p id="section-3.3-5">A collection has at most on the order of a thousand member accounts,
+the size of the largest group chats in current messengers.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-6">Two kinds of collection serve larger audiences, with few writers and
+many readers:<a href="#section-3.3-6" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.3-7">
+          <dt id="section-3.3-7.1">Public collections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-7.2">
+            <p id="section-3.3-7.2.1">For content meant for anyone, such as a public feed. The access list
+and the MLS group name only the collection's writers and
+administrators, and its revisions, trees, and blobs are stored
+unencrypted. Revisions are signed rather than authenticated with a
+writer key (<a href="#signatures" class="auto internal xref">Section 4.8</a>), so that readers can verify who wrote
+them and detect tampering. Anyone can fetch a public collection, and
+gateways can cache and relay it freely.<a href="#section-3.3-7.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.3-7.3">Large collections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.3-7.4">
+            <p id="section-3.3-7.4.1">For a closed audience larger than a group that shares data directly,
+such as an announcement channel for a whole organization. Readers
+join the MLS group as partial members <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>, which
+neither download nor validate the full group state and cannot send
+Commits; writers and administrators are full members. Removing a
+reader takes effect at the next epoch, as in any other collection.
+Each reader's cost still grows with the number of Commits.<a href="#section-3.3-7.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.3-8">The access list and the MLS group therefore name the same accounts
+(<a href="#groups" class="auto internal xref">Section 4.2</a>). When an account is added to a collection, its virtual
+client receives a Welcome, and the account records the collection in
+its account collection. Each of its devices then chooses whether to
+synchronize the collection. A device processes handshake messages and
+fetches revisions only for the collections it synchronizes
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), so a new device can start with a few
+collections and add others later.<a href="#section-3.3-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="data-model">
+<section id="section-3.4">
+        <h3 id="name-revisions">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-revisions" class="section-name selfRef">Revisions</a>
+        </h3>
+<p id="section-3.4-1">Each collection stores its data as a graph of revisions, like a git
+repository <span>[<a href="#GIT" class="cite xref">GIT</a>]</span> (<a href="#fig-revisions" class="auto internal xref">Figure 3</a>). A revision records a complete
+state of the collection as a tree of objects, and names its parent
+revisions. Trees map names to other objects; blobs hold record
+content. Every object, revisions included, is encrypted and named by
+the hash of its ciphertext, and each tree or revision carries the keys
+of the objects it references (<a href="#objects" class="auto internal xref">Section 4.7</a>).<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+<span id="name-a-revision-graph-and-the-st"></span><div id="fig-revisions">
+<figure id="figure-3">
+          <div class="alignLeft art-text artwork" id="section-3.4-2.1">
+<pre>
+Revision graph (arrows point to parents):
+
+  R1 &lt;--- R2 &lt;--- R4 &lt;---+
+  ^                      +--- R6   head; merges R4 and R5
+  +------ R3 &lt;--- R5 &lt;---+
+
+State recorded by revision R6 (arrows point to children):
+
+  R6 ---&gt; root tree ---+---&gt; tree ---+---&gt; blob
+                       |             +---&gt; blob
+                       +---&gt; tree -------&gt; blob
+</pre>
+</div>
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<a href="#name-a-revision-graph-and-the-st" class="selfRef">A Revision Graph and the State One Revision Records</a>
+          </figcaption></figure>
+</div>
+<p id="section-3.4-3">This structure has several consequences:<a href="#section-3.4-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.4-4.1">
+            <p id="section-3.4-4.1.1">Revisions share structure. A change rewrites only the trees on the
+path from the changed records to the root, and every unchanged object
+is shared with earlier revisions.<a href="#section-3.4-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.2">
+            <p id="section-3.4-4.2.1">A new device fetches the state recorded by the current heads, not
+the history that led to it. Earlier revisions can be fetched later,
+or not at all.<a href="#section-3.4-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.3">
+            <p id="section-3.4-4.3.1">Synchronization works by comparing heads. From the references in
+object headers (<a href="#objects" class="auto internal xref">Section 4.7</a>), a gateway works out which objects a
+device is missing and sends them in one exchange, as a git server
+does. A device can leave out large blobs and fetch them when needed.<a href="#section-3.4-4.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.4">
+            <p id="section-3.4-4.4.1">By default, writes never conflict at the gateway. A gateway accepts
+any revision from a writer whose referenced objects it holds, so
+concurrent writes produce several heads. A device that sees several
+heads merges them in its next revision, which names all of them as
+parents. Merges follow the rules of each schema, typically
+conflict-free replicated data types, and do not depend on the order
+in which changes arrived.<a href="#section-3.4-4.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.5">
+            <p id="section-3.4-4.5.1">A schema whose data does not merge well can instead require linear
+history. The home gateway then accepts a revision only if its parent
+is the current head, as a git server does, and a writer that loses a
+race fetches the new head and writes again. Devices treat two
+revisions with the same parent as a fork (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>).
+Each collection's update mode, concurrent or linear, follows from
+its schema and is recorded with its access list (<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-3.4-4.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.6">
+            <p id="section-3.4-4.6.1">History is tamper-evident. The hash of a revision covers its parents
+and its root tree, and the hash of a tree covers the objects it
+references, so authenticating a revision (<a href="#signatures" class="auto internal xref">Section 4.8</a>)
+authenticates both the state it records and all history before it.<a href="#section-3.4-4.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.7">
+            <p id="section-3.4-4.7.1">Large data is split into chunks at content-defined boundaries, so an
+edit to a large file transfers only the chunks that changed.<a href="#section-3.4-4.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.8">
+            <p id="section-3.4-4.8.1">Gateways reclaim storage without reading it. A collection's
+retention policy sets how long revisions are kept; gateways drop
+older revisions, keep the state that the remaining revisions record,
+and reclaim objects that none of them reaches.<a href="#section-3.4-4.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.4-5">Trees are structured so that their shape depends only on the records
+they contain, not on the order of the changes that produced them. Two
+devices that reach the same state therefore produce the same trees,
+which keeps merges cheap and deduplication effective.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
+<p id="section-3.4-6">Records are encoded deterministically for the same reason: a record
+always produces the same bytes. Schemas reuse existing standard data
+models where they exist, such as those of JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span>. The
+concrete encodings are left to the protocol and schema documents, and
+a collection moves to a new encoding or schema version as a whole
+(<a href="#agility" class="auto internal xref">Section 3.6</a>).<a href="#section-3.4-6" class="pilcrow">¶</a></p>
+<p id="section-3.4-7"><a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a> explains why Encove uses a revision graph, and
+why gateways accept concurrent heads by default and leave linear
+history to the schema.<a href="#section-3.4-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="layers">
+<section id="section-3.5">
+        <h3 id="name-layers">
+<a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-layers" class="section-name selfRef">Layers</a>
+        </h3>
+<p id="section-3.5-1">The protocol is organized in five layers (<a href="#fig-layers" class="auto internal xref">Figure 4</a>). Gateways
+terminate the transport and session layers, sequence group messages,
+and store data; schemas exist only on devices.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<span id="name-protocol-layers"></span><div id="fig-layers">
+<figure id="figure-4">
+          <div class="alignLeft art-text artwork" id="section-3.5-2.1">
+<pre>
++--------------------------------------------+
+| Schemas: mail, contacts, calendar, files   |  devices only
++--------------------------------------------+
+| Store: revisions, trees, blobs, inbox      |  stored and
++--------------------------------------------+  ordered by
+| Group: MLS handshake messages              |  gateways
++--------------------------------------------+
+| Session: device authentication             |  terminated
++--------------------------------------------+  at each hop
+| Transport: QUIC                            |
++--------------------------------------------+
+</pre>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-protocol-layers" class="selfRef">Protocol Layers</a>
+          </figcaption></figure>
+</div>
+<p id="section-3.5-3">The transport is QUIC <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span>, using a hybrid post-quantum key
+exchange. Gateways authenticate with WebPKI certificates for their
+domain. Devices authenticate to their own gateway with their device
+keys, bound to the transport connection.<a href="#section-3.5-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="agility">
+<section id="section-3.6">
+        <h3 id="name-versioning-and-agility">
+<a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-versioning-and-agility" class="section-name selfRef">Versioning and Agility</a>
+        </h3>
+<p id="section-3.6-1">Each layer moves to new versions of its formats and algorithms
+independently, so that a cove can adopt them without a flag day:<a href="#section-3.6-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.6-2">
+          <dt id="section-3.6-2.1">Connections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.6-2.2">
+            <p id="section-3.6-2.2.1">Devices and gateways, and gateways among themselves, negotiate the
+protocol version and algorithms of each connection when they
+establish it.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.6-2.3">Cove-wide data:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.6-2.4">
+            <p id="section-3.6-2.4.1">The cove's signed membership list names the version of the cove's
+own data structures: the list itself, the cove's policy, and its
+directory entries (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>). Cove administrators move the cove
+to a new version by signing a version of the list that names it.<a href="#section-3.6-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.6-2.5">Collections:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.6-2.6">
+            <p id="section-3.6-2.6.1">Each collection's group context names its version: its MLS cipher
+suite, the formats and algorithms of its objects, and the version of
+its schema (<a href="#groups" class="auto internal xref">Section 4.2</a>). Administrators move a collection to a new
+version with a Commit, reinitializing its MLS group when the cipher
+suite changes. Objects carry the identifiers of the formats and
+algorithms that produced them, so revisions written under earlier
+versions remain readable.<a href="#section-3.6-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.6-3">A device writes cove-wide data or a collection only in a version it
+supports, so a device that has not been updated cannot discard data
+in a newer format; it can still read objects written in versions it
+supports. Extension points are exercised from the first release with
+reserved values, to avoid the ossification described in <span>[<a href="#RFC9170" class="cite xref">RFC9170</a>]</span>.<a href="#section-3.6-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="federation">
+<section id="section-3.7">
+        <h3 id="name-gateways-and-federation">
+<a href="#section-3.7" class="section-number selfRef">3.7. </a><a href="#name-gateways-and-federation" class="section-name selfRef">Gateways and Federation</a>
+        </h3>
+<p id="section-3.7-1">A gateway stores data for the collections its devices synchronize,
+relays handshake messages and revisions, serves objects, and holds
+inbox items until a device claims them. Mobile platforms stop idle
+connections, so a gateway can send a wake-up through a platform push
+service; the wake-up carries no cove, collection, or account
+information.<a href="#section-3.7-1" class="pilcrow">¶</a></p>
+<p id="section-3.7-2">Every cove has exactly one home gateway, which hosts all of the cove's
+collections. For each collection, the home gateway accepts the first
+valid Commit for each epoch and rejects others, and holds the
+authoritative copy of the collection's objects. This follows the hub
+model of the MIMI architecture <span>[<a href="#I-D.ietf-mimi-arch" class="cite xref">I-D.ietf-mimi-arch</a>]</span>, in which one
+hub server controls each room and follower servers interact only with
+the hub. The alternative to a single authority that orders Commits is
+a consensus protocol between gateways; one home gateway is simpler and
+keeps a cove's collections together, at the cost that it can block
+membership changes (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>).<a href="#section-3.7-2" class="pilcrow">¶</a></p>
+<p id="section-3.7-3">Devices never talk to remote gateways. For a collection in a cove
+hosted elsewhere, the device's gateway follows the home gateway on the
+device's behalf: it subscribes to new heads, caches objects, and
+relays the device's revisions and handshake messages. Remote gateways
+therefore see the user's gateway, never the user's devices.<a href="#section-3.7-3" class="pilcrow">¶</a></p>
+<p id="section-3.7-4"><a href="#fig-federation" class="auto internal xref">Figure 5</a> shows a collection shared between two accounts on
+different gateways.<a href="#section-3.7-4" class="pilcrow">¶</a></p>
+<span id="name-a-collection-shared-across-"></span><div id="fig-federation">
+<figure id="figure-5">
+          <div class="alignLeft art-text artwork" id="section-3.7-5.1">
+<pre>
++-----------+  +-----------+    +-----------+  +-----------+
+| Alice's   |  | Alice's   |    | Bob's     |  | Bob's     |
+| laptop    |  | phone     |    | laptop    |  | phone     |
++-----+-----+  +-----+-----+    +-----+-----+  +-----+-----+
+      |              |                |              |
+      +------+-------+                +------+-------+
+             |                               |
+     +-------+---------+           +---------+-------+
+     | Alice's gateway |  follows  |  Bob's gateway  |
+     | home of cove    +-----------+  follower       |
+     +-----------------+           +-----------------+
+</pre>
+</div>
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<a href="#name-a-collection-shared-across-" class="selfRef">A Collection Shared Across Two Gateways</a>
+          </figcaption></figure>
+</div>
+<p id="section-3.7-6">Gateways for a domain are discovered through DNS service binding
+(SVCB) records <span>[<a href="#RFC9460" class="cite xref">RFC9460</a>]</span>. Gateway-to-gateway sessions use the same
+protocol as device-to-gateway sessions, with WebPKI certificates on
+both sides.<a href="#section-3.7-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="migration">
+<section id="section-3.8">
+        <h3 id="name-moving-a-cove">
+<a href="#section-3.8" class="section-number selfRef">3.8. </a><a href="#name-moving-a-cove" class="section-name selfRef">Moving a Cove</a>
+        </h3>
+<p id="section-3.8-1">A cove moves to a new home gateway when a cove administrator signs a
+version of its membership list that names the new home (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>).
+Gateways of members follow the new home as soon as they see that
+version, and devices verify it like any other version of the list, so
+the old home can neither block a move nor fake one.<a href="#section-3.8-1" class="pilcrow">¶</a></p>
+<p id="section-3.8-2">When the old home cooperates, the new home copies the cove's objects,
+fetching any it does not yet hold from the old home on demand. Each
+collection is handed over at an epoch boundary: the old home stops
+accepting Commits for the collection, the new home accepts the Commit
+for the next epoch, and the old home forwards anything that reaches it
+late. Revisions keep flowing throughout, and Commits pause only for the
+handover, so members need not coordinate downtime.<a href="#section-3.8-2" class="pilcrow">¶</a></p>
+<p id="section-3.8-3">When the old home does not cooperate, for example because it has
+failed or refuses Commits, administrators move the cove without it.
+The new home rebuilds the cove's data from what devices and gateways
+of members still hold; data that only the old home held is lost, so
+clients can warn about collections that no device synchronizes in
+full. Until every member's gateway has seen the move, the old home may
+still accept Commits, forking a collection's epochs. Devices that
+followed the old home rejoin the collection on the new home with an
+external Commit (<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-3.8-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="direct">
+<section id="section-3.9">
+        <h3 id="name-direct-device-connections">
+<a href="#section-3.9" class="section-number selfRef">3.9. </a><a href="#name-direct-device-connections" class="section-name selfRef">Direct Device Connections</a>
+        </h3>
+<p id="section-3.9-1">Two devices that synchronize the same collection can connect directly,
+on a local network or across network address translators using address
+candidates exchanged through their gateways. Both ends authenticate
+with raw public keys <span>[<a href="#RFC7250" class="cite xref">RFC7250</a>]</span> and serve each other only data from
+collections they share. Devices of the same account use their device
+keys; devices of different accounts use their accounts' virtual client
+keys, so that neither learns which of the other's devices it is
+talking to.<a href="#section-3.9-1" class="pilcrow">¶</a></p>
+<p id="section-3.9-2">Because revisions are authenticated end to end and objects are
+content-addressed, data
+received from a peer is as trustworthy as data received from a
+gateway. Direct connections reduce latency and gateway bandwidth; the
+order of Commits still comes from the home gateway.<a href="#section-3.9-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="inbox">
+<section id="section-3.10">
+        <h3 id="name-inbox-and-sealed-delivery">
+<a href="#section-3.10" class="section-number selfRef">3.10. </a><a href="#name-inbox-and-sealed-delivery" class="section-name selfRef">Inbox and Sealed Delivery</a>
+        </h3>
+<p id="section-3.10-1">Some data reaches an account from outside any collection it shares
+with the sender: invitations to collections, data from users who share
+no collection with the account, and data arriving through a bridge.
+Such items are sealed with HPKE <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> to the account's ingest key
+and placed in the account's inbox. The ingest key is published
+alongside the account's identity key.<a href="#section-3.10-1" class="pilcrow">¶</a></p>
+<p id="section-3.10-2">The private ingest key is kept in the account collection, so any of
+the account's devices can open the inbox. A device that opens an item
+files it into the appropriate collection and acknowledges it, after
+which the gateway deletes it. The ingest key is replaced whenever a
+device is removed from the account.<a href="#section-3.10-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="bridges">
+<section id="section-3.11">
+        <h3 id="name-bridges">
+<a href="#section-3.11" class="section-number selfRef">3.11. </a><a href="#name-bridges" class="section-name selfRef">Bridges</a>
+        </h3>
+<p id="section-3.11-1">A bridge connects Encove to an existing protocol, so that Encove users
+can exchange data with users of that protocol. This document does not
+specify any particular bridge.<a href="#section-3.11-1" class="pilcrow">¶</a></p>
+<p id="section-3.11-2">Data that arrives through a bridge is plaintext to the receiving
+gateway. The gateway performs any processing that requires plaintext,
+such as authenticating the sender or filtering unwanted content, seals
+the result to the recipient account's ingest key, places it in the
+inbox, and discards the plaintext. Ingress is the last point at which
+any server can process the content.<a href="#section-3.11-2" class="pilcrow">¶</a></p>
+<p id="section-3.11-3">Data sent to a recipient outside Encove leaves through a bridge in
+plaintext. Between Encove users, the sending device seals data itself,
+so no gateway sees it in plaintext.<a href="#section-3.11-3" class="pilcrow">¶</a></p>
+<p id="section-3.11-4">For bridged data, Encove therefore protects stored data but not data
+in transit through the gateway, and users trust their gateway to
+discard plaintext after ingress (<a href="#trust-assumptions" class="auto internal xref">Section 6.3</a>).<a href="#section-3.11-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="crypto">
+<section id="section-4">
+      <h2 id="name-cryptographic-design">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-cryptographic-design" class="section-name selfRef">Cryptographic Design</a>
+      </h2>
+<p id="section-4-1">This section gives an overview of the cryptographic design. The Encove
+protocol <span>[<a href="#ENCOVE-PROTOCOL" class="cite xref">ENCOVE-PROTOCOL</a>]</span> specifies it in detail.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<div id="identity">
+<section id="section-4.1">
+        <h3 id="name-identity-and-authentication">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-identity-and-authentication" class="section-name selfRef">Identity and Authentication</a>
+        </h3>
+<p id="section-4.1-1">Each account has an identity key, which signs the account's device
+list and certifies its virtual client's signature key. Each device has
+its own signature key, which its MLS credential in the account
+collection binds to the account; in other collections, the account
+appears only as its virtual client. Private identity, device, and
+virtual client keys are held only by the account's devices, never by a
+gateway.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">A device that wants to add another account to a collection fetches
+that account's identity key and a KeyPackage for its virtual client
+through its own gateway. Either gateway on that path could substitute
+keys. Key transparency <span>[<a href="#I-D.ietf-keytrans-architecture" class="cite xref">I-D.ietf-keytrans-architecture</a>]</span> makes such
+substitution detectable.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">Each gateway operates a transparency log for the identity keys and
+device lists of its accounts, or delegates its operation, so that
+hosted providers can share one log. A log can also have third-party
+auditors that co-sign its tree heads. By default, devices:<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.1-4.1">
+            <p id="section-4.1-4.1.1">verify an inclusion proof for every identity key and device list
+they fetch;<a href="#section-4.1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-4.2">
+            <p id="section-4.1-4.2.1">monitor the log for changes to their own account's identity key and
+device list;<a href="#section-4.1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-4.3">
+            <p id="section-4.1-4.3.1">check that each tree head they see is consistent with the ones they
+saw before; and<a href="#section-4.1-4.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-4.4">
+            <p id="section-4.1-4.4.1">exchange the tree heads they have seen with other members of the
+collections they share, inside the encrypted collection data.<a href="#section-4.1-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.1-5">The last check means that a gateway showing different views of its log
+to different accounts is detected as soon as those accounts share a
+collection, without relying on auditors. Out-of-band comparison of key
+fingerprints remains available as a backstop.<a href="#section-4.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="groups">
+<section id="section-4.2">
+        <h3 id="name-group-key-agreement">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-group-key-agreement" class="section-name selfRef">Group Key Agreement</a>
+        </h3>
+<p id="section-4.2-1">Each collection is one MLS group, with one leaf per member account:
+its virtual client (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). An administrator adds an
+account with a Commit and a Welcome, using a KeyPackage that the
+account's devices publish through its gateway. An account whose
+devices no longer hold the group's state rejoins with an external
+Commit, using a GroupInfo that members publish through the home
+gateway, and removes its earlier leaf in the same Commit. A member of
+the cove joins a collection open to the cove the same way, adding
+itself to the access list. Members and gateways accept a Commit only
+if every leaf belongs to an account on the access list, and every
+account on the access list is a member of the cove and the list meets
+the cove's policy (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>, <a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-2">Removing an account from the access list removes its leaf and moves
+the group to a new epoch with fresh secrets. Devices joining or
+leaving an account do not change the membership of its collections
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.2-3">The access list, together with the collection's update mode
+(<a href="#data-model" class="auto internal xref">Section 3.4</a>), history policy (<a href="#history" class="auto internal xref">Section 4.6</a>), and version
+(<a href="#agility" class="auto internal xref">Section 3.6</a>), is carried in an
+extension of the MLS group context, so all members agree on them, and
+changing them is a Commit like any other. Members and gateways accept such a Commit only from an
+administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
+<p id="section-4.2-4">Commits are sent as PublicMessage, so gateways can validate them,
+choose the first valid Commit of each epoch, and enforce access to
+stored objects. This exposes each collection's access list to the
+gateways involved, but not which devices act for each account
+(<a href="#metadata" class="auto internal xref">Section 7</a>). <a href="#rationale-public" class="auto internal xref">Appendix A.3</a> explains this choice.<a href="#section-4.2-4" class="pilcrow">¶</a></p>
+<p id="section-4.2-5">Encove uses MLS for key agreement and membership only. Collection data
+is not sent as MLS application messages, which would tie its
+readability to the epoch in which it was sent, while synchronized data
+must remain readable by future devices. It is stored as objects,
+encrypted under longer-lived keys derived from MLS (<a href="#history" class="auto internal xref">Section 4.6</a>).<a href="#section-4.2-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="virtual-clients">
+<section id="section-4.3">
+        <h3 id="name-virtual-clients">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-virtual-clients" class="section-name selfRef">Virtual Clients</a>
+        </h3>
+<p id="section-4.3-1">Each account appears in collections as one virtual client
+<span>[<a href="#I-D.ietf-mls-virtual-clients" class="cite xref">I-D.ietf-mls-virtual-clients</a>]</span>, which its devices operate jointly.
+The account collection's MLS group is the emulation group: devices
+derive the virtual client's secrets from it, so any device of the
+account can act as the virtual client. Other members, and gateways
+other than the account's own, see one leaf per account; they cannot
+tell which device acted, or how many devices the account has.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.3-2">The virtual clients draft expects every emulator client to process
+every group. Encove instead lets a device process the handshake
+messages of only the collections it synchronizes, so that a phone does
+not track every collection its user can access. The account's devices
+share the work instead:<a href="#section-4.3-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.3-3.1">
+            <p id="section-4.3-3.1.1">Devices that track a collection periodically write a snapshot of the
+virtual client's state for it, including the storage keys of each
+epoch, to the account collection.<a href="#section-4.3-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.3-3.2">
+            <p id="section-4.3-3.2.1">A device that starts synchronizing a collection loads the latest
+snapshot and replays the Commits since then, which the home gateway
+retains for a limited period. Only if the snapshot is older than
+that does the device rejoin the collection with an external Commit
+(<a href="#groups" class="auto internal xref">Section 4.2</a>).<a href="#section-4.3-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.3-3.3">
+            <p id="section-4.3-3.3.1">Clients ensure that at least one device of the account, typically
+one that is often online, tracks every collection, and warn the user
+if none does. Otherwise, under history from joining (<a href="#history" class="auto internal xref">Section 4.6</a>),
+the account could lose access to records written while no device
+tracked the collection.<a href="#section-4.3-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.3-4">Adding a device to an account is a Commit in the account collection
+only. Removing one takes more work: the remaining devices remove it
+from the account collection, update the virtual client's leaf in every
+collection the account belongs to (rejoining those whose state no
+remaining device holds), and replace the KeyPackages the account has
+published. Until those updates are complete, the removed device can
+still read new data in the collections not yet updated.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
+<p id="section-4.3-5">The account's gateway hosts the account collection, so it validates
+changes to an account's devices against its signed device list, just
+as home gateways validate changes to a collection's membership against
+its access list.<a href="#section-4.3-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="recovery">
+<section id="section-4.4">
+        <h3 id="name-account-recovery">
+<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-account-recovery" class="section-name selfRef">Account Recovery</a>
+        </h3>
+<p id="section-4.4-1">An account recovers from losing its devices through recovery devices:
+entries in its signed device list whose keys are normally kept offline.
+Recovering means bringing one online. Because it is on the device list,
+it can rejoin the account collection with an external Commit, and the
+account collection holds the account's identity key and the keys and
+state of all its collections, so the account keeps its identity and
+its data. Account collections therefore use full history (<a href="#history" class="auto internal xref">Section 4.6</a>),
+so that a recovery device can read keys written after it was enrolled.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.4-2">A recovery device can take several forms:<a href="#section-4.4-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.4-3">
+          <dt id="section-4.4-3.1">Recovery code:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-3.2">
+            <p id="section-4.4-3.2.1">A key derived from a high-entropy code that the user stores
+offline, for example on paper or in a password manager. Clients
+should offer one when an account is created.<a href="#section-4.4-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.4-3.3">Social recovery:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-3.4">
+            <p id="section-4.4-3.4.1">A key split among contacts of the user, a threshold of whom must
+cooperate to reconstruct it.<a href="#section-4.4-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.4-3.5">Organizational recovery:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-3.6">
+            <p id="section-4.4-3.6.1">A key held by a cove's organizational account (<a href="#access" class="auto internal xref">Section 3.3</a>). A cove's
+policy can require it of every member account, and the cove's
+administrators then admit, and keep, only accounts whose device list
+includes it.<a href="#section-4.4-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-4.4-4">Clients present every recovery device to the user explicitly: who
+holds it, and that it can act as the account. A recovery device is
+enrolled only with the user's confirmation on an existing device, and
+a cove that requires organizational recovery says so before the user
+joins it. Since device lists are in the transparency log (<a href="#identity" class="auto internal xref">Section 4.1</a>),
+a recovery device added without the user's knowledge is detected like
+any other new device.<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="slim">
+<section id="section-4.5">
+        <h3 id="name-large-mls-objects">
+<a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-large-mls-objects" class="section-name selfRef">Large MLS Objects</a>
+        </h3>
+<p id="section-4.5-1">Post-quantum cipher suites make MLS key material large: in a group of
+a thousand members, a key update grows from about 1.5 kB with
+traditional algorithms to about 31.6 kB with post-quantum
+confidentiality and authentication <span>[<a href="#PQ-MLS" class="cite xref">PQ-MLS</a>]</span>. Collections therefore
+use SlimMLS <span>[<a href="#I-D.robert-mls-slim" class="cite xref">I-D.robert-mls-slim</a>]</span>, which replaces public keys,
+credentials, HPKE ciphertexts, and many signatures in MLS structures
+with typed hash references, and saves one signature in Commits that do
+not change the sender's signature key.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
+<p id="section-4.5-2">Encove's gateways are well placed to resolve these references. They
+already track each collection's ratchet tree, because Commits are sent
+as PublicMessage, and they already store content-addressed objects. A
+gateway stores the large MLS objects of each collection alongside its
+other objects, and sends each device only what it lacks: the HPKE
+ciphertext addressed to it in a Commit, and the public keys it needs
+in order to encrypt. A device that joins needs only the public keys it
+is likely to encrypt to; references to the others are enough to
+confirm agreement on the group's state. Devices check every object
+against its reference before using it.<a href="#section-4.5-2" class="pilcrow">¶</a></p>
+<p id="section-4.5-3">For a device catching up on one key update from every member of a
+thousand-member group, SlimMLS reduces the download from about
+31.6 MB to about 5.1 MB <span>[<a href="#PQ-MLS" class="cite xref">PQ-MLS</a>]</span>.<a href="#section-4.5-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="history">
+<section id="section-4.6">
+        <h3 id="name-storage-keys-and-history">
+<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-storage-keys-and-history" class="section-name selfRef">Storage Keys and History</a>
+        </h3>
+<p id="section-4.6-1">In each epoch, devices derive a storage key from the MLS exporter. A
+revision is encrypted under the storage key of the epoch in which it
+was written, and its cleartext header names that epoch. Trees and
+blobs are encrypted under their own keys, which their parent objects
+carry (<a href="#objects" class="auto internal xref">Section 4.7</a>). Decrypting the newest revision therefore gives
+access to the current state of the collection, subject to the history
+policy.<a href="#section-4.6-1" class="pilcrow">¶</a></p>
+<p id="section-4.6-2">A history policy set per collection decides what new members can read:<a href="#section-4.6-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.6-3">
+          <dt id="section-4.6-3.1">Full history:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.6-3.2">
+            <p id="section-4.6-3.2.1">When the collection moves to a new epoch, the next revision carries
+the previous epoch's storage key, wrapped under the new one, so the
+current storage key unlocks every earlier revision. New members can
+read the current state and all retained revisions. This suits a
+shared archive or mailbox.<a href="#section-4.6-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.6-3.3">History from joining:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.6-3.4">
+            <p id="section-4.6-3.4.1">Storage keys of earlier epochs are not passed on, and the keys for
+records are wrapped under the storage key of the epoch in which they
+were written, so a new member can read only records written after it
+joined. This suits chat.<a href="#section-4.6-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-4.6-4">Each schema names a default history policy; where it does not, the
+default is history from joining, which exposes less to a member added
+in error or through a compromised administrator. Administrators can
+choose either policy when they create a collection, and change it
+later; the policy is recorded with the access list (<a href="#groups" class="auto internal xref">Section 4.2</a>).
+Switching to full history makes earlier records readable to new
+members only as far as the administrator making the switch can read
+them, since it works by wrapping the earlier storage keys that
+administrator holds under the current one. Switching to history from
+joining affects only members added after the switch.<a href="#section-4.6-4" class="pilcrow">¶</a></p>
+<p id="section-4.6-5">Stored data has no forward secrecy against current members:
+compromising a current member's keys exposes all history that member
+can access. This is inherent to synchronized storage, where every new
+device must be able to read old data. MLS still provides
+post-compromise security for data written after a compromised device
+is removed or updates its keys.<a href="#section-4.6-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="objects">
+<section id="section-4.7">
+        <h3 id="name-object-keys-and-deduplicati">
+<a href="#section-4.7" class="section-number selfRef">4.7. </a><a href="#name-object-keys-and-deduplicati" class="section-name selfRef">Object Keys and Deduplication</a>
+        </h3>
+<p id="section-4.7-1">Every tree and blob is encrypted under its own key, which the tree or
+revision that references it carries. Changing membership therefore
+never requires re-encrypting objects: a new member reaches every
+object key through the revisions it can decrypt.<a href="#section-4.7-1" class="pilcrow">¶</a></p>
+<p id="section-4.7-2">Object keys are derived from a per-collection deduplication secret and
+the hash of the plaintext, a keyed form of message-locked encryption
+<span>[<a href="#MLE" class="cite xref">MLE</a>]</span>. Identical content within one collection produces the same
+object and is stored once; identical content in different collections
+produces unrelated objects. The deduplication secret is replaced when
+a member is removed, so a removed member cannot recognize content added
+later.<a href="#section-4.7-2" class="pilcrow">¶</a></p>
+<p id="section-4.7-3">Each object key encrypts exactly one plaintext. The authenticated
+encryption algorithm used for objects <span class="bcp14">MUST</span> be key-committing
+<span>[<a href="#KEYCOMMIT" class="cite xref">KEYCOMMIT</a>]</span>, so that a malicious member cannot construct one
+ciphertext that decrypts to different content under different keys.<a href="#section-4.7-3" class="pilcrow">¶</a></p>
+<p id="section-4.7-4">Objects are padded to a small set of sizes before encryption, so that
+their sizes reveal only a few bits of information about their content.<a href="#section-4.7-4" class="pilcrow">¶</a></p>
+<p id="section-4.7-5">Each object has a cleartext header with its type and the hashes of the
+objects it references. Gateways use these headers to work out what to
+send and what to reclaim. They reveal the shape of the graph, but no
+names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-4.7-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="signatures">
+<section id="section-4.8">
+        <h3 id="name-authenticity-of-revisions">
+<a href="#section-4.8" class="section-number selfRef">4.8. </a><a href="#name-authenticity-of-revisions" class="section-name selfRef">Authenticity of Revisions</a>
+        </h3>
+<p id="section-4.8-1">Revisions are authenticated with a symmetric key that only writers
+hold, not with signatures. Each collection has a writer secret, known
+to the virtual clients of its writers and administrators. In each
+epoch, the writer key is derived from the writer secret and the MLS
+exporter, so it changes with every epoch and is unknown to readers. A
+revision names the account that wrote it and carries a message
+authentication code under the writer key of the epoch it names.
+Devices accept a revision only if this code is valid.<a href="#section-4.8-1" class="pilcrow">¶</a></p>
+<p id="section-4.8-2">An administrator replaces the writer secret whenever an account that
+remains a member loses the writer role, and sends it to each writer
+encrypted to that writer's leaf in the same Commit; new writers receive
+the current writer secret the same way. Accounts that leave the
+collection, and devices removed from an account, lose access to the
+writer key through MLS, since they cannot derive later exporter
+secrets.<a href="#section-4.8-2" class="pilcrow">¶</a></p>
+<p id="section-4.8-3">Gateways cannot check these codes. Instead, once per epoch, a writer's
+virtual client signs a write authorization for the collection, which
+its gateway presents to the home gateway with the revisions the
+account writes in that epoch. The home gateway checks the
+authorization against the access list before storing revisions. This
+keeps non-writers from consuming storage, but devices do not rely on
+it: a reader cannot write, even with the help of a malicious gateway.<a href="#section-4.8-3" class="pilcrow">¶</a></p>
+<p id="section-4.8-4">Members therefore know that a revision was written by a writer of the
+collection, and which account it names, but writers can attribute a
+revision to another writer, and a revision proves nothing to anyone
+outside the collection (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>). Schemas that need
+non-repudiation can additionally require a signature on each revision,
+as public collections do (<a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.8-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="pq">
+<section id="section-4.9">
+        <h3 id="name-post-quantum-security">
+<a href="#section-4.9" class="section-number selfRef">4.9. </a><a href="#name-post-quantum-security" class="section-name selfRef">Post-Quantum Security</a>
+        </h3>
+<p id="section-4.9-1">Encove protects both confidentiality and authentication against a
+future quantum computer from the start:<a href="#section-4.9-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.9-2.1">
+            <p id="section-4.9-2.1.1">The transport uses a hybrid post-quantum key exchange.<a href="#section-4.9-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.9-2.2">
+            <p id="section-4.9-2.2.1">Collections use MLS cipher suites with a hybrid post-quantum key
+encapsulation mechanism and post-quantum signatures
+<span>[<a href="#I-D.ietf-mls-pq-ciphersuites" class="cite xref">I-D.ietf-mls-pq-ciphersuites</a>]</span>.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.9-2.3">
+            <p id="section-4.9-2.3.1">Sealed delivery uses HPKE with a hybrid post-quantum KEM.<a href="#section-4.9-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.9-2.4">
+            <p id="section-4.9-2.4.1">Every signature, in MLS and outside it, uses a post-quantum
+signature algorithm.<a href="#section-4.9-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.9-2.5">
+            <p id="section-4.9-2.5.1">Symmetric keys and hashes are 256 bits.<a href="#section-4.9-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.9-3">Post-quantum keys and signatures are large, so Encove keeps them off
+the common path. Virtual clients and SlimMLS keep MLS groups and
+messages small (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, <a href="#slim" class="auto internal xref">Section 4.5</a>), and revisions, the
+most frequent objects, are authenticated with symmetric keys, so a
+writer signs once per epoch rather than once per revision
+(<a href="#signatures" class="auto internal xref">Section 4.8</a>). Signatures remain on objects that change rarely:
+device lists, cove membership lists, directory entries, and log tree
+heads.<a href="#section-4.9-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="security-goals">
+<section id="section-5">
+      <h2 id="name-security-goals">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-security-goals" class="section-name selfRef">Security Goals</a>
+      </h2>
+<p id="section-5-1">Encove aims to provide the following properties. <a href="#threat-model" class="auto internal xref">Section 6</a>
+describes the adversaries against which they are evaluated.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5-2">
+        <dt id="section-5-2.1">Confidentiality:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.2">
+          <p id="section-5-2.2.1">Record content, including names, subjects, titles, and the structure
+of records, is readable only by member devices of the collection,
+subject to its history policy (<a href="#history" class="auto internal xref">Section 4.6</a>).<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.3">Integrity and authenticity:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.4">
+          <p id="section-5-2.4.1">Every revision is verifiably written by an account with the writer
+role, and any modification of a revision or of an object it
+references is detected, regardless of which party served it.
+Attribution to a particular writer relies on writers not
+impersonating each other (<a href="#signatures" class="auto internal xref">Section 4.8</a>).<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.5">Deniability:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.6">
+          <p id="section-5-2.6.1">A revision does not prove to anyone outside its collection which
+account wrote it.<a href="#section-5-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.7">Access control:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.8">
+          <p id="section-5-2.8.1">Only accounts on a collection's access list can be members of its
+MLS group, only revisions from writers are accepted, and only
+administrators can change the access list. Member devices enforce
+these rules themselves, so they hold against a malicious gateway.<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.9">Membership agreement:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.10">
+          <p id="section-5-2.10.1">All members agree on the access list and the membership of a
+collection in each epoch, as provided by MLS. Members can verify
+that each leaf belongs to the account it claims, and each account's
+devices agree on which devices operate its virtual client.<a href="#section-5-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.11">Post-compromise security:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.12">
+          <p id="section-5-2.12.1">After a compromised device is removed from its account, and the
+account has updated its leaf in a collection, the attacker cannot
+read data written to that collection afterwards or write data as
+the account. The same holds after a device that is no longer
+compromised updates its keys in the account collection and the
+account's leaf in that collection.<a href="#section-5-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.13">Fork and rollback detection:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.14">
+          <p id="section-5-2.14.1">Each device remembers the heads it has seen. A gateway cannot show a
+device an earlier state without detection, because the heads the
+device remembers must be ancestors of any state it is shown. A
+gateway can withhold revisions from some devices, but once one of
+those devices receives a revision that descends from a withheld one,
+the gateway must supply the withheld revision or be detected.
+Devices that exchange revisions, directly or through another
+gateway, therefore detect a fork. This is fork consistency in the
+sense of <span>[<a href="#SUNDR" class="cite xref">SUNDR</a>]</span>.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.15">Bounded metadata:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.16">
+          <p id="section-5-2.16.1">Gateways learn only the metadata listed in <a href="#metadata" class="auto internal xref">Section 7</a>.<a href="#section-5-2.16.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-5-3">Encove does not aim to provide forward secrecy for stored data against
+current members (<a href="#history" class="auto internal xref">Section 4.6</a>), or availability against a gateway that
+refuses service (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>).<a href="#section-5-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="threat-model">
+<section id="section-6">
+      <h2 id="name-threat-model">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-threat-model" class="section-name selfRef">Threat Model</a>
+      </h2>
+<p id="section-6-1">This section describes the adversaries against which the security
+goals are evaluated. Threats that Encove does not address are listed
+in <a href="#non-goals" class="auto internal xref">Section 1.2</a>.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<div id="adversaries">
+<section id="section-6.1">
+        <h3 id="name-adversaries">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-adversaries" class="section-name selfRef">Adversaries</a>
+        </h3>
+<span class="break"></span><dl class="dlParallel" id="section-6.1-1">
+          <dt id="section-6.1-1.1">Network attacker:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.2">
+            <p id="section-6.1-1.2.1">Controls the network between all parties, but cannot break the
+cryptographic algorithms.<a href="#section-6.1-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.3">Honest-but-curious gateway:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.4">
+            <p id="section-6.1-1.4.1">Follows the protocol but records everything it sees.<a href="#section-6.1-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.5">Malicious gateway:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.6">
+            <p id="section-6.1-1.6.1">Deviates from the protocol arbitrarily. This includes the user's own
+gateway, the home gateway of a cove, and any follower gateway, as
+well as an attacker who has compromised one of them or obtained a
+certificate for its domain.<a href="#section-6.1-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.7">Cove administrator:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.8">
+            <p id="section-6.1-1.8.1">Admits accounts to a cove and sets its policy, without necessarily
+being a member of its collections.<a href="#section-6.1-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.9">Malicious member:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.10">
+            <p id="section-6.1-1.10.1">An account on a collection's access list, in any role (<a href="#access" class="auto internal xref">Section 3.3</a>),
+or one of its devices.<a href="#section-6.1-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.11">Removed member:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.12">
+            <p id="section-6.1-1.12.1">A former member of a collection, which keeps all keys and data it
+obtained while it was a member, and may collude with a gateway.<a href="#section-6.1-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.13">Compromised device:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.14">
+            <p id="section-6.1-1.14.1">An attacker who has obtained the state of a member device,
+temporarily or persistently, and with it the ability to operate the
+account's virtual client (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-6.1-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.15">External sender:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.16">
+            <p id="section-6.1-1.16.1">Anyone who can send items to an account's inbox, through sealed
+delivery or through a bridge.<a href="#section-6.1-1.16.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.1-1.17">Future quantum adversary:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.1-1.18">
+            <p id="section-6.1-1.18.1">Records traffic and stored ciphertext today, in order to break
+traditional public-key cryptography once a cryptographically
+relevant quantum computer exists.<a href="#section-6.1-1.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-6.1-2"><a href="#tab-threats" class="auto internal xref">Table 2</a> lists what each adversary can and cannot do;
+<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a> gives the details for gateways.<a href="#section-6.1-2" class="pilcrow">¶</a></p>
+<span id="name-adversary-capabilities"></span><div id="tab-threats">
+<table class="center" id="table-2">
+          <caption>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-adversary-capabilities" class="selfRef">Adversary Capabilities</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Adversary</th>
+              <th class="text-left" rowspan="1" colspan="1">Can</th>
+              <th class="text-left" rowspan="1" colspan="1">Cannot</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Network attacker</td>
+              <td class="text-left" rowspan="1" colspan="1">Observe who communicates, when, and how much; drop, delay, replay, and inject packets</td>
+              <td class="text-left" rowspan="1" colspan="1">Read or modify any protocol data</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Honest-but-curious gateway</td>
+              <td class="text-left" rowspan="1" colspan="1">Learn metadata (<a href="#metadata" class="auto internal xref">Section 7</a>)</td>
+              <td class="text-left" rowspan="1" colspan="1">Learn content</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Malicious gateway</td>
+              <td class="text-left" rowspan="1" colspan="1">Deny service; delete data; withhold revisions; block Commits; substitute keys</td>
+              <td class="text-left" rowspan="1" colspan="1">Read or forge data; grant access; roll back or fork undetected; hide key substitution</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Cove administrator</td>
+              <td class="text-left" rowspan="1" colspan="1">Admit accounts, including its own; set cove policy; join collections open to the cove</td>
+              <td class="text-left" rowspan="1" colspan="1">Read or grant access to other collections it is not a member of</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Malicious member</td>
+              <td class="text-left" rowspan="1" colspan="1">Read what the history policy allows; write revisions as a writer, attributing them to any writer; grant access as an administrator</td>
+              <td class="text-left" rowspan="1" colspan="1">Write revisions as a reader; erase history within the retention period; give members different plaintexts for one object</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Removed member</td>
+              <td class="text-left" rowspan="1" colspan="1">Keep data it already had</td>
+              <td class="text-left" rowspan="1" colspan="1">Read data written after removal; recognize new deduplicated content</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Compromised device</td>
+              <td class="text-left" rowspan="1" colspan="1">Act as its account in every collection while compromised</td>
+              <td class="text-left" rowspan="1" colspan="1">Read data written after its removal and the account's leaf updates</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">External sender</td>
+              <td class="text-left" rowspan="1" colspan="1">Fill the inbox; send unwanted or malicious content</td>
+              <td class="text-left" rowspan="1" colspan="1">Read anything in the account</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Future quantum adversary</td>
+              <td class="text-left" rowspan="1" colspan="1">Nothing beyond a classical adversary, if the post-quantum algorithms hold</td>
+              <td class="text-left" rowspan="1" colspan="1">Decrypt recorded traffic or stored data; impersonate devices</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+</section>
+</div>
+<div id="malicious-gateway">
+<section id="section-6.2">
+        <h3 id="name-malicious-gateways">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-malicious-gateways" class="section-name selfRef">Malicious Gateways</a>
+        </h3>
+<p id="section-6.2-1">A malicious gateway can:<a href="#section-6.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.2-2.1">
+            <p id="section-6.2-2.1.1">deny service, delay or drop messages, withhold the MLS objects a
+device needs to process a message, or delete stored data;<a href="#section-6.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-2.2">
+            <p id="section-6.2-2.2.1">withhold revisions from some devices, showing different devices
+different states of a collection;<a href="#section-6.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-2.3">
+            <p id="section-6.2-2.3.1">decide which of several concurrent Commits takes effect, or refuse
+all of them, including a Commit that removes a compromised account
+or updates an account's leaf after one of its devices was removed;<a href="#section-6.2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-2.4">
+            <p id="section-6.2-2.4.1">in a collection with linear history, decide which of several
+concurrent revisions is accepted, or reject all of them;<a href="#section-6.2-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-2.5">
+            <p id="section-6.2-2.5.1">substitute identity keys or device lists when other accounts look
+them up; and<a href="#section-6.2-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-2.6">
+            <p id="section-6.2-2.6.1">observe the metadata in <a href="#metadata" class="auto internal xref">Section 7</a>.<a href="#section-6.2-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-6.2-3">A malicious gateway cannot:<a href="#section-6.2-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.2-4.1">
+            <p id="section-6.2-4.1.1">read revisions, trees, blobs, or inbox items, or derive any key that
+protects them;<a href="#section-6.2-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-4.2">
+            <p id="section-6.2-4.2.1">create, modify, or reorder revisions or other objects without
+detection;<a href="#section-6.2-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-4.3">
+            <p id="section-6.2-4.3.1">add an account to an access list or a leaf to an MLS group, since
+that requires a Commit from an administrator, or an external Commit
+from an account on the list or, for a collection open to the cove,
+from a member of the cove;<a href="#section-6.2-4.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-4.4">
+            <p id="section-6.2-4.4.1">add a device to an account's signed device list, or an account to
+a cove's signed membership list;<a href="#section-6.2-4.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-4.5">
+            <p id="section-6.2-4.5.1">show a device an earlier state than one it has seen without
+detection; or<a href="#section-6.2-4.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.2-4.6">
+            <p id="section-6.2-4.6.1">hide a fork from devices that exchange revisions with each other.<a href="#section-6.2-4.6.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-6.2-5">Key substitution is detected through key transparency (<a href="#identity" class="auto internal xref">Section 4.1</a>).
+Withholding, forks, and rollbacks are detected as described under fork
+and rollback detection in <a href="#security-goals" class="auto internal xref">Section 5</a>. A gateway that refuses
+Commits blocks membership changes; devices detect this when their
+Commit is not accepted, and the remedy is to move the cove to another
+home gateway (<a href="#migration" class="auto internal xref">Section 3.8</a>).<a href="#section-6.2-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="trust-assumptions">
+<section id="section-6.3">
+        <h3 id="name-trust-assumptions">
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-trust-assumptions" class="section-name selfRef">Trust Assumptions</a>
+        </h3>
+<p id="section-6.3-1">The security goals rely on the following assumptions:<a href="#section-6.3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.3-2.1">
+            <p id="section-6.3-2.1.1">The client software on member devices is not malicious. Encove
+cannot protect data from the software that decrypts it.<a href="#section-6.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.3-2.2">
+            <p id="section-6.3-2.2.1">For data arriving through a bridge, the receiving gateway discards
+the plaintext after sealing it. Users cannot verify this.<a href="#section-6.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.3-2.3">
+            <p id="section-6.3-2.3.1">The cryptographic algorithms in use are secure, and the hybrid
+constructions remain secure if either of their components is.<a href="#section-6.3-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.3-2.4">
+            <p id="section-6.3-2.4.1">Users or their devices verify identity keys, either through key
+transparency or out of band.<a href="#section-6.3-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="metadata">
+<section id="section-7">
+      <h2 id="name-metadata-visible-to-gateway">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-metadata-visible-to-gateway" class="section-name selfRef">Metadata Visible to Gateways</a>
+      </h2>
+<p id="section-7-1"><a href="#tab-metadata" class="auto internal xref">Table 3</a> lists what gateways can observe.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<span id="name-metadata-visible-to-gateways"></span><div id="tab-metadata">
+<table class="center" id="table-3">
+        <caption>
+<a href="#table-3" class="selfRef">Table 3</a>:
+<a href="#name-metadata-visible-to-gateways" class="selfRef">Metadata Visible to Gateways</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Data</th>
+            <th class="text-left" rowspan="1" colspan="1">Visible to gateways</th>
+            <th class="text-left" rowspan="1" colspan="1">Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Record content, files, message bodies</td>
+            <td class="text-left" rowspan="1" colspan="1">No, except in public collections</td>
+            <td class="text-left" rowspan="1" colspan="1">Encrypted under keys only devices hold</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Names of unlisted collections and of records; subjects; titles</td>
+            <td class="text-left" rowspan="1" colspan="1">No</td>
+            <td class="text-left" rowspan="1" colspan="1">Inside encrypted trees</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Members of each cove</td>
+            <td class="text-left" rowspan="1" colspan="1">Home gateway and gateways of members</td>
+            <td class="text-left" rowspan="1" colspan="1">Needed to enforce cove policy and to follow moves</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Names and descriptions of listed collections</td>
+            <td class="text-left" rowspan="1" colspan="1">Home gateway and gateways of members</td>
+            <td class="text-left" rowspan="1" colspan="1">Cove directory</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Access list of each collection, with roles</td>
+            <td class="text-left" rowspan="1" colspan="1">Home gateway and gateways of members</td>
+            <td class="text-left" rowspan="1" colspan="1">Needed to enforce access and validate Commits</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Accounts that follow a public collection</td>
+            <td class="text-left" rowspan="1" colspan="1">Gateways involved in fetching it</td>
+            <td class="text-left" rowspan="1" colspan="1">They fetch it on those accounts' behalf</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">An account's devices, and which collections each synchronizes</td>
+            <td class="text-left" rowspan="1" colspan="1">The account's own gateway</td>
+            <td class="text-left" rowspan="1" colspan="1">It serves those devices; others see one virtual client per account</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Account that wrote each revision</td>
+            <td class="text-left" rowspan="1" colspan="1">Yes</td>
+            <td class="text-left" rowspan="1" colspan="1">Needed to enforce write access</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Shape of the revision graph and of trees</td>
+            <td class="text-left" rowspan="1" colspan="1">Yes</td>
+            <td class="text-left" rowspan="1" colspan="1">Needed for synchronization and reclamation</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Number, timing, type, and padded size of objects</td>
+            <td class="text-left" rowspan="1" colspan="1">Yes</td>
+            <td class="text-left" rowspan="1" colspan="1">Inherent to storing and synchronizing data</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Repeated content within one collection</td>
+            <td class="text-left" rowspan="1" colspan="1">Yes</td>
+            <td class="text-left" rowspan="1" colspan="1">Deduplication; no linkage across collections</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Data arriving through a bridge</td>
+            <td class="text-left" rowspan="1" colspan="1">Briefly, at ingress</td>
+            <td class="text-left" rowspan="1" colspan="1">The bridged protocol delivers plaintext</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Device IP addresses</td>
+            <td class="text-left" rowspan="1" colspan="1">Own gateway only</td>
+            <td class="text-left" rowspan="1" colspan="1">Remote gateways see only the user's gateway</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-7-3">Platform push services additionally learn when a gateway wakes a
+device, but not why.<a href="#section-7-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="operational">
+<section id="section-8">
+      <h2 id="name-operational-considerations">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-operational-considerations" class="section-name selfRef">Operational Considerations</a>
+      </h2>
+<span class="break"></span><dl class="dlParallel" id="section-8-1">
+        <dt id="section-8-1.1">Cove hosting:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.2">
+          <p id="section-8-1.2.1">A household or a small team can share a cove on a hosted gateway; an
+organization can run its own gateway for its cove.<a href="#section-8-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-8-1.3">Abuse handling:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.4">
+          <p id="section-8-1.4.1">Gateways cannot inspect content after ingress. Abuse controls rely
+on quotas, rate limits, sender authentication at bridge ingress, and
+account-level reputation.<a href="#section-8-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-8-1.5">Storage accounting:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.6">
+          <p id="section-8-1.6.1">Quotas are measured in padded sizes, and include the large MLS
+objects that gateways store for each collection (<a href="#slim" class="auto internal xref">Section 4.5</a>).<a href="#section-8-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-8-1.7">Virtual client KeyPackages:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.8">
+          <p id="section-8-1.8.1">An account's gateway stores KeyPackages for the account's virtual
+client, and deletes outstanding ones when a device is removed from
+the account.<a href="#section-8-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-8-1.9">Backups and restores:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.10">
+          <p id="section-8-1.10.1">Backups contain only ciphertext. Restoring a backup can roll a
+collection back to an earlier state, which devices detect as a
+rollback. Devices then send the gateway the revisions and objects it
+no longer holds, using the same exchange as for new revisions.<a href="#section-8-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-8-1.11">Account migration:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.12">
+          <p id="section-8-1.12.1">An account can move to another gateway by publishing new discovery
+records and transferring its ciphertext.<a href="#section-8-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-8-1.13">Self-hosting:</dt>
+        <dd style="margin-left: 1.5em" id="section-8-1.14">
+          <p id="section-8-1.14.1">Running a gateway requires a domain, a WebPKI certificate for it,
+and DNS records for discovery, comparable to running a web server.<a href="#section-8-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-9">
+      <h2 id="name-security-considerations">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-9-1">This entire document is about security; <a href="#security-goals" class="auto internal xref">Section 5</a> and
+<a href="#threat-model" class="auto internal xref">Section 6</a> describe the goals and the threat model, in the
+spirit of <span>[<a href="#RFC3552" class="cite xref">RFC3552</a>]</span>. This section collects residual risks.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-2">Stored data has no forward secrecy against current members
+(<a href="#history" class="auto internal xref">Section 4.6</a>); history from joining and retention limits reduce the
+amount of data that a single compromised device exposes.<a href="#section-9-2" class="pilcrow">¶</a></p>
+<p id="section-9-3">A writer can replace a collection's state with arbitrary content.
+Earlier revisions remain available for the retention period, so
+clients can show what changed and restore an earlier state.<a href="#section-9-3" class="pilcrow">¶</a></p>
+<p id="section-9-4">An organizational account required by a cove's policy (<a href="#access" class="auto internal xref">Section 3.3</a>)
+can read every collection in the cove, so its compromise exposes all
+of them; where the cove also requires organizational recovery
+(<a href="#recovery" class="auto internal xref">Section 4.4</a>), it can act as any member account. Organizations should
+operate it on few, hardened devices.<a href="#section-9-4" class="pilcrow">¶</a></p>
+<p id="section-9-5">Partial members of a large collection (<a href="#access" class="auto internal xref">Section 3.3</a>) authenticate only
+part of its group state, and depend on full members to keep them up to
+date <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>.<a href="#section-9-5" class="pilcrow">¶</a></p>
+<p id="section-9-6">Each recovery device can act as the account (<a href="#recovery" class="auto internal xref">Section 4.4</a>), so an
+account is only as safe as the weakest of its recovery devices. An
+account that loses all its devices and has no recovery device loses
+its identity key and all data that only it could read.<a href="#section-9-6" class="pilcrow">¶</a></p>
+<p id="section-9-7">A gateway can prevent post-compromise recovery for a collection by
+refusing the Commit that would provide it (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>).
+Clients <span class="bcp14">SHOULD</span> warn users when such a Commit is not accepted within a
+reasonable time.<a href="#section-9-7" class="pilcrow">¶</a></p>
+<p id="section-9-8">An account's devices trust each other fully: a compromised device can
+act as the account in each of its collections until it has been
+removed and the account's leaf there updated (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-9-8" class="pilcrow">¶</a></p>
+<p id="section-9-9">Forward secrecy for a collection is bounded by the slowest device that
+synchronizes it. Devices that skip a collection's handshake messages
+hold none of its epoch secrets beyond the snapshots in the account
+collection (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), so they do not hold back its forward
+secrecy.<a href="#section-9-9" class="pilcrow">¶</a></p>
+<p id="section-9-10">With SlimMLS, MLS structures bind large objects through hash
+references, so the binding is only as strong as the hash function's
+collision resistance. A gateway that withholds the objects a device
+needs has the same effect as dropping the message, which a malicious
+gateway can do anyway.<a href="#section-9-10" class="pilcrow">¶</a></p>
+<p id="section-9-11">Deduplication reveals to gateways when the same content is stored
+twice within one collection. Collections where this matters can
+disable deduplication at the cost of storage.<a href="#section-9-11" class="pilcrow">¶</a></p>
+<p id="section-9-12">A removed member that colludes with a gateway can tell which of the
+objects it knew are still referenced, and therefore which records
+changed after its removal, but not how they changed.<a href="#section-9-12" class="pilcrow">¶</a></p>
+<p id="section-9-13">Content written by other members, and content arriving through
+bridges, is untrusted input to the parsers on every device.<a href="#section-9-13" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="privacy-considerations">
+<section id="section-10">
+      <h2 id="name-privacy-considerations">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
+      </h2>
+<p id="section-10-1">Following <span>[<a href="#RFC6973" class="cite xref">RFC6973</a>]</span>, the main privacy risks are surveillance and
+correlation through the metadata in <a href="#tab-metadata" class="auto internal xref">Table 3</a>. Across many
+coves, cove membership and access lists reveal part of a user's social
+graph to the gateways involved, and the shape of a collection's
+revision graph reveals something about its size and activity
+(<a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-10-1" class="pilcrow">¶</a></p>
+<p id="section-10-2">Two exposures are to parties other than gateways:<a href="#section-10-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10-3.1">
+          <p id="section-10-3.1.1">Direct device connections reveal device IP addresses to the peer
+device. Implementations should let users restrict direct connections,
+for example to their own devices.<a href="#section-10-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-3.2">
+          <p id="section-10-3.2.1">Depending on its design, a key transparency log may reveal which
+accounts exist.<a href="#section-10-3.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-10-4">Encove reduces exposure by encrypting all names inside trees, padding
+object sizes, sending push wake-ups without identifiers, and keeping
+devices out of contact with remote gateways.<a href="#section-10-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-11">
+      <h2 id="name-iana-considerations">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-11-1">This document has no IANA actions.<a href="#section-11-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-12">
+      <h2 id="name-references">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-12.1">
+        <h3 id="name-normative-references">
+<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9420">[RFC9420]</dt>
+      <dd>
+<span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Beurdouche, B.</span>, <span class="refAuthor">Robert, R.</span>, <span class="refAuthor">Millican, J.</span>, <span class="refAuthor">Omara, E.</span>, and <span class="refAuthor">K. Cohn-Gordon</span>, <span class="refTitle">"The Messaging Layer Security (MLS) Protocol"</span>, <span class="seriesInfo">RFC 9420</span>, <span class="seriesInfo">DOI 10.17487/RFC9420</span>, <time datetime="2023-07" class="refDate">July 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9420">https://www.rfc-editor.org/rfc/rfc9420</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-12.2">
+        <h3 id="name-informative-references">
+<a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="ENCOVE-PROTOCOL">[ENCOVE-PROTOCOL]</dt>
+        <dd>
+<span class="refAuthor">Ochtman, D.</span>, <span class="refTitle">"The Encove Protocol"</span>, <span class="refContent">Work in Progress</span>, <time datetime="2026" class="refDate">2026</time>. </dd>
+<dd class="break"></dd>
+<dt id="GIT">[GIT]</dt>
+        <dd>
+<span class="refAuthor">Chacon, S.</span> and <span class="refAuthor">B. Straub</span>, <span class="refTitle">"Git Internals: Git Objects"</span>, <span class="refContent">Pro Git, 2nd edition</span>, <time datetime="2014" class="refDate">2014</time>, <span>&lt;<a href="https://git-scm.com/book/en/v2/Git-Internals-Git-Objects">https://git-scm.com/book/en/v2/Git-Internals-Git-Objects</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-keytrans-architecture">[I-D.ietf-keytrans-architecture]</dt>
+        <dd>
+<span class="refAuthor">McMillion, B.</span>, <span class="refTitle">"Key Transparency Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-keytrans-architecture-13</span>, <time datetime="2026-12-03" class="refDate">3 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-13">https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-13</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-mimi-arch">[I-D.ietf-mimi-arch]</dt>
+        <dd>
+<span class="refAuthor">Barnes, R.</span>, <span class="refTitle">"An Architecture for More Instant Messaging Interoperability (MIMI)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-mimi-arch-03</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mimi-arch-03">https://datatracker.ietf.org/doc/html/draft-ietf-mimi-arch-03</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-mls-partial">[I-D.ietf-mls-partial]</dt>
+        <dd>
+<span class="refAuthor">Kiefer, F.</span>, <span class="refAuthor">Bhargavan, K.</span>, <span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Joël</span>, and <span class="refAuthor">M. Mularczyk</span>, <span class="refTitle">"Partial MLS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-mls-partial-02</span>, <time datetime="2026-05-07" class="refDate">7 May 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mls-partial-02">https://datatracker.ietf.org/doc/html/draft-ietf-mls-partial-02</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-mls-pq-ciphersuites">[I-D.ietf-mls-pq-ciphersuites]</dt>
+        <dd>
+<span class="refAuthor">Mahy, R.</span> and <span class="refAuthor">R. Barnes</span>, <span class="refTitle">"ML-KEM and Hybrid Cipher Suites for Messaging Layer Security"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-mls-pq-ciphersuites-08</span>, <time datetime="2026-11-18" class="refDate">18 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mls-pq-ciphersuites-08">https://datatracker.ietf.org/doc/html/draft-ietf-mls-pq-ciphersuites-08</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-mls-virtual-clients">[I-D.ietf-mls-virtual-clients]</dt>
+        <dd>
+<span class="refAuthor">Joël</span>, <span class="refAuthor">Kohbrok, K.</span>, <span class="refAuthor">McMillion, B.</span>, <span class="refAuthor">Mularczyk, M.</span>, and <span class="refAuthor">R. Robert</span>, <span class="refTitle">"MLS Virtual Clients"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-mls-virtual-clients-02</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-mls-virtual-clients-02">https://datatracker.ietf.org/doc/html/draft-ietf-mls-virtual-clients-02</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.robert-mls-slim">[I-D.robert-mls-slim]</dt>
+        <dd>
+<span class="refAuthor">Robert, R.</span> and <span class="refAuthor">K. Kohbrok</span>, <span class="refTitle">"SlimMLS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-robert-mls-slim-01</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-robert-mls-slim-01">https://datatracker.ietf.org/doc/html/draft-robert-mls-slim-01</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="KEYCOMMIT">[KEYCOMMIT]</dt>
+        <dd>
+<span class="refAuthor">Albertini, A.</span>, <span class="refAuthor">Duong, T.</span>, <span class="refAuthor">Gueron, S.</span>, <span class="refAuthor">Kölbl, S.</span>, <span class="refAuthor">Luykx, A.</span>, and <span class="refAuthor">S. Schmieg</span>, <span class="refTitle">"How to Abuse and Fix Authenticated Encryption Without Key Commitment"</span>, <span class="refContent">31st USENIX Security Symposium</span>, <time datetime="2022" class="refDate">2022</time>. </dd>
+<dd class="break"></dd>
+<dt id="KEYHIVE">[KEYHIVE]</dt>
+        <dd>
+<span class="refAuthor">Ink &amp; Switch</span>, <span class="refTitle">"Keyhive Lab Notebook"</span>, <time datetime="2025" class="refDate">2025</time>, <span>&lt;<a href="https://www.inkandswitch.com/keyhive/notebook/">https://www.inkandswitch.com/keyhive/notebook/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="MLE">[MLE]</dt>
+        <dd>
+<span class="refAuthor">Bellare, M.</span>, <span class="refAuthor">Keelveedhi, S.</span>, and <span class="refAuthor">T. Ristenpart</span>, <span class="refTitle">"Message-Locked Encryption and Secure Deduplication"</span>, <span class="refContent">EUROCRYPT 2013</span>, <time datetime="2013" class="refDate">2013</time>. </dd>
+<dd class="break"></dd>
+<dt id="PQ-MLS">[PQ-MLS]</dt>
+        <dd>
+<span class="refAuthor">Kohbrok, K.</span> and <span class="refAuthor">R. Robert</span>, <span class="refTitle">"Post-quantum MLS"</span>, <span class="refContent">Phoenix R&amp;D</span>, <time datetime="2026-12-10" class="refDate">10 December 2026</time>, <span>&lt;<a href="https://blog.phoenixrd.com/post-quantum-mls/">https://blog.phoenixrd.com/post-quantum-mls/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3552">[RFC3552]</dt>
+        <dd>
+<span class="refAuthor">Rescorla, E.</span> and <span class="refAuthor">B. Korver</span>, <span class="refTitle">"Guidelines for Writing RFC Text on Security Considerations"</span>, <span class="seriesInfo">BCP 72</span>, <span class="seriesInfo">RFC 3552</span>, <span class="seriesInfo">DOI 10.17487/RFC3552</span>, <time datetime="2003-07" class="refDate">July 2003</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc3552">https://www.rfc-editor.org/rfc/rfc3552</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6973">[RFC6973]</dt>
+        <dd>
+<span class="refAuthor">Cooper, A.</span>, <span class="refAuthor">Tschofenig, H.</span>, <span class="refAuthor">Aboba, B.</span>, <span class="refAuthor">Peterson, J.</span>, <span class="refAuthor">Morris, J.</span>, <span class="refAuthor">Hansen, M.</span>, and <span class="refAuthor">R. Smith</span>, <span class="refTitle">"Privacy Considerations for Internet Protocols"</span>, <span class="seriesInfo">RFC 6973</span>, <span class="seriesInfo">DOI 10.17487/RFC6973</span>, <time datetime="2013-07" class="refDate">July 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6973">https://www.rfc-editor.org/rfc/rfc6973</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7250">[RFC7250]</dt>
+        <dd>
+<span class="refAuthor">Wouters, P., Ed.</span>, <span class="refAuthor">Tschofenig, H., Ed.</span>, <span class="refAuthor">Gilmore, J.</span>, <span class="refAuthor">Weiler, S.</span>, and <span class="refAuthor">T. Kivinen</span>, <span class="refTitle">"Using Raw Public Keys in Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS)"</span>, <span class="seriesInfo">RFC 7250</span>, <span class="seriesInfo">DOI 10.17487/RFC7250</span>, <time datetime="2014-06" class="refDate">June 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7250">https://www.rfc-editor.org/rfc/rfc7250</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8620">[RFC8620]</dt>
+        <dd>
+<span class="refAuthor">Jenkins, N.</span> and <span class="refAuthor">C. Newman</span>, <span class="refTitle">"The JSON Meta Application Protocol (JMAP)"</span>, <span class="seriesInfo">RFC 8620</span>, <span class="seriesInfo">DOI 10.17487/RFC8620</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8620">https://www.rfc-editor.org/rfc/rfc8620</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9000">[RFC9000]</dt>
+        <dd>
+<span class="refAuthor">Iyengar, J., Ed.</span> and <span class="refAuthor">M. Thomson, Ed.</span>, <span class="refTitle">"QUIC: A UDP-Based Multiplexed and Secure Transport"</span>, <span class="seriesInfo">RFC 9000</span>, <span class="seriesInfo">DOI 10.17487/RFC9000</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9000">https://www.rfc-editor.org/rfc/rfc9000</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9170">[RFC9170]</dt>
+        <dd>
+<span class="refAuthor">Thomson, M.</span> and <span class="refAuthor">T. Pauly</span>, <span class="refTitle">"Long-Term Viability of Protocol Extension Mechanisms"</span>, <span class="seriesInfo">RFC 9170</span>, <span class="seriesInfo">DOI 10.17487/RFC9170</span>, <time datetime="2021-12" class="refDate">December 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9170">https://www.rfc-editor.org/rfc/rfc9170</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9180">[RFC9180]</dt>
+        <dd>
+<span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Bhargavan, K.</span>, <span class="refAuthor">Lipp, B.</span>, and <span class="refAuthor">C. Wood</span>, <span class="refTitle">"Hybrid Public Key Encryption"</span>, <span class="seriesInfo">RFC 9180</span>, <span class="seriesInfo">DOI 10.17487/RFC9180</span>, <time datetime="2022-02" class="refDate">February 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9180">https://www.rfc-editor.org/rfc/rfc9180</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9460">[RFC9460]</dt>
+        <dd>
+<span class="refAuthor">Schwartz, B.</span>, <span class="refAuthor">Bishop, M.</span>, and <span class="refAuthor">E. Nygren</span>, <span class="refTitle">"Service Binding and Parameter Specification via the DNS (SVCB and HTTPS Resource Records)"</span>, <span class="seriesInfo">RFC 9460</span>, <span class="seriesInfo">DOI 10.17487/RFC9460</span>, <time datetime="2023-11" class="refDate">November 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9460">https://www.rfc-editor.org/rfc/rfc9460</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9750">[RFC9750]</dt>
+        <dd>
+<span class="refAuthor">Beurdouche, B.</span>, <span class="refAuthor">Rescorla, E.</span>, <span class="refAuthor">Omara, E.</span>, <span class="refAuthor">Inguva, S.</span>, and <span class="refAuthor">A. Duric</span>, <span class="refTitle">"The Messaging Layer Security (MLS) Architecture"</span>, <span class="seriesInfo">RFC 9750</span>, <span class="seriesInfo">DOI 10.17487/RFC9750</span>, <time datetime="2025-04" class="refDate">April 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9750">https://www.rfc-editor.org/rfc/rfc9750</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SIGNAL-GROUPS">[SIGNAL-GROUPS]</dt>
+        <dd>
+<span class="refAuthor">Chase, M.</span>, <span class="refAuthor">Perrin, T.</span>, and <span class="refAuthor">G. Zaverucha</span>, <span class="refTitle">"The Signal Private Group System and Anonymous Credentials Supporting Efficient Verifiable Encryption"</span>, <span class="refContent">ACM Conference on Computer and Communications Security (CCS)</span>, <span class="seriesInfo">DOI 10.1145/3372297.3417887</span>, <time datetime="2020" class="refDate">2020</time>, <span>&lt;<a href="https://doi.org/10.1145/3372297.3417887">https://doi.org/10.1145/3372297.3417887</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SPQR">[SPQR]</dt>
+        <dd>
+<span class="refAuthor">Signal Messenger</span>, <span class="refTitle">"Signal Protocol and Post-Quantum Ratchets"</span>, <time datetime="2025-10" class="refDate">October 2025</time>, <span>&lt;<a href="https://signal.org/blog/spqr/">https://signal.org/blog/spqr/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SUNDR">[SUNDR]</dt>
+      <dd>
+<span class="refAuthor">Li, J.</span>, <span class="refAuthor">Krohn, M.</span>, <span class="refAuthor">Mazières, D.</span>, and <span class="refAuthor">D. Shasha</span>, <span class="refTitle">"Secure Untrusted Data Repository (SUNDR)"</span>, <span class="refContent">6th USENIX Symposium on Operating Systems Design and Implementation (OSDI)</span>, <time datetime="2004" class="refDate">2004</time>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="rationale">
+<section id="appendix-A">
+      <h2 id="name-design-rationale">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-design-rationale" class="section-name selfRef">Design Rationale</a>
+      </h2>
+<div id="rationale-hierarchy">
+<section id="appendix-A.1">
+        <h3 id="name-coves-and-collections-2">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-coves-and-collections-2" class="section-name selfRef">Coves and Collections</a>
+        </h3>
+<p id="appendix-A.1-1">Access and encryption are per collection, not per cove, because the
+cost of MLS operations and the exposure from a compromised member both
+grow with the size of a group. Most data is shared among a few people:
+a household's photos, a project team's files, a group chat. Keeping
+each MLS group to the people who share one collection bounds those
+costs, while a cove can still grow to an organization with many
+collections. Removing someone from one collection does not rekey the
+others.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-2">Coves belong to groups of people, such as a household or a team,
+rather than to individual accounts. Shared collections then belong to
+the group rather than to the member who created them, so they survive
+any one member leaving, and the group has one place for
+administration, hosting, and quotas. With a cove per account instead,
+a team's shared collections would live in one member's cove and depend
+on that member's account. A person who shares nothing has a cove of
+one, so the simplest case costs nothing extra.<a href="#appendix-A.1-2" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-3">The cove directory (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>) lets members of a larger cove find
+collections they may join, such as an organization's channels or
+shared folders. It is kept in plaintext rather than in a collection
+because it must reach every member of the cove, which can be more
+accounts than a collection holds. The cost is that listed names and
+descriptions are visible to gateways, so listing is opt-in and most
+collections stay unlisted. Opening a collection to the whole cove has
+a related cost: the collection is exposed to every member of the cove,
+including members admitted later, so it suits data that is not
+sensitive within the cove. Cove membership is signed by cove
+administrators so that a home gateway cannot admit an account of its
+own and join such collections (<a href="#malicious-gateway" class="auto internal xref">Section 6.2</a>).<a href="#appendix-A.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="rationale-virtual-clients">
+<section id="appendix-A.2">
+        <h3 id="name-virtual-clients-2">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-virtual-clients-2" class="section-name selfRef">Virtual Clients</a>
+        </h3>
+<p id="appendix-A.2-1">With one leaf per device, a collection's MLS group grows with the
+number of devices of all its members, and every device added to or
+removed from an account is a Commit in each of its collections, which
+other members see. With one virtual client per account, a group is as
+large as its access list, device changes stay within the account
+collection, and other members see only that the account updated its
+leaf. With post-quantum key material, smaller groups also make joining
+and catching up much cheaper.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.2-2">The costs are that an account's devices trust each other fully, that
+removing a device requires an update in every collection, and that
+Encove departs from the virtual clients draft by letting devices skip
+collections they do not synchronize. Without that departure, a phone
+would process handshake messages for every collection its user can
+access, including large archives it never stores.<a href="#appendix-A.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="rationale-public">
+<section id="appendix-A.3">
+        <h3 id="name-membership-visible-to-gatew">
+<a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-membership-visible-to-gatew" class="section-name selfRef">Membership Visible to Gateways</a>
+        </h3>
+<p id="appendix-A.3-1">RFC 9420 recommends sending handshake messages as PrivateMessage unless
+the Delivery Service needs to examine them. Encove's gateways do, for
+the checks described in <a href="#groups" class="auto internal xref">Section 4.2</a> and <a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, and MLS
+sends external Commits as PublicMessage in any case. Encove therefore
+sends Commits as PublicMessage, with credentials that name accounts.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.3-2">Hiding membership from gateways would also hide less than it appears
+to, because a gateway learns the memberships of the accounts it serves
+from their traffic. Three alternatives were considered. Sending
+Commits as PrivateMessage would give up those checks.
+Per-collection pseudonyms would keep checks on signatures and roles,
+but gateways could no longer check that access lists name only cove
+members, or that a leaf belongs to the account it claims. The
+Signal Private Group System <span>[<a href="#SIGNAL-GROUPS" class="cite xref">SIGNAL-GROUPS</a>]</span>, in which the server
+stores encrypted membership entries and members prove in zero
+knowledge that they match one, would also require PrivateMessage
+Commits, and its anonymous credentials are not post-quantum.<a href="#appendix-A.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="rationale-revisions">
+<section id="appendix-A.4">
+        <h3 id="name-revision-graph">
+<a href="#appendix-A.4" class="section-number selfRef">A.4. </a><a href="#name-revision-graph" class="section-name selfRef">Revision Graph</a>
+        </h3>
+<p id="appendix-A.4-1">Encove stores each collection as a graph of snapshots, as git does,
+rather than as one append-only log of changes per device. Snapshots let
+a new device start from the current state without replaying or
+compacting history. Comparing heads tells two parties what differs.
+The hash graph provides integrity, history, and merging through one
+mechanism.<a href="#appendix-A.4-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-2">Concurrent heads are the default because, with up to a thousand
+writers, serialized updates would make writers retry under contention,
+which is costly on mobile networks, and no one could write while the
+home gateway is unreachable. The price is that devices merge, and merge
+revisions add to the history.<a href="#appendix-A.4-2" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-3">Linear history (<a href="#data-model" class="auto internal xref">Section 3.4</a>) is for data that does not merge well,
+such as a binary file edited on two devices, or a value that must be
+read and updated atomically. Only the schema knows whether its data is
+of that kind, so the schema makes the choice, and the store layer is
+otherwise unaffected. Schemas that allow concurrent heads handle
+conflicts their merge rules cannot resolve within the data, typically
+by keeping every concurrent value and letting the user choose.<a href="#appendix-A.4-3" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-4">The main cost of the graph is metadata. Gateways see its shape in order
+to synchronize and reclaim objects (<a href="#metadata" class="auto internal xref">Section 7</a>): how many objects
+each tree holds and how deep it is, which objects each revision
+changes, and which revisions merge concurrent heads. Combined with
+timing, this can indicate, for example, roughly how many records a
+collection holds and how active its writers are, but not what the
+records contain or what they are called.<a href="#appendix-A.4-4" class="pilcrow">¶</a></p>
+<p id="appendix-A.4-5">Encove accepts this cost deliberately. Without cleartext references,
+a gateway could not tell which objects a device is missing, so devices
+would traverse the graph themselves, with a round trip for each level
+of a tree instead of one exchange, which on mobile networks makes
+synchronizing a large collection noticeably slower. Gateways also could
+not tell which objects remain reachable, so reclaiming storage would
+need leases that devices renew, and data would linger until every lease
+expired, including leases held by devices that have gone offline.
+Padding object sizes and encrypting all names inside trees limit what
+the shape reveals.<a href="#appendix-A.4-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="rationale-deniability">
+<section id="appendix-A.5">
+        <h3 id="name-deniable-revisions">
+<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-deniable-revisions" class="section-name selfRef">Deniable Revisions</a>
+        </h3>
+<p id="appendix-A.5-1">Signing every revision would give non-repudiation: anyone holding a
+revision could prove which account wrote it. That is useful for some
+records, but harmful when a mailbox or chat leaks, and post-quantum
+signatures would add several kilobytes to every write, many of which
+are smaller than that. Authenticating revisions with a key that only
+writers hold keeps readers from writing and keeps revisions small and
+deniable. Its cost is that writers can impersonate each other within a
+collection. A symmetric key cannot provide both deniability and
+attribution among writers; Encove chooses deniability, and lets schemas
+that need non-repudiation require signatures.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="related">
+<section id="appendix-B">
+      <h2 id="name-relationship-to-other-work">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-relationship-to-other-work" class="section-name selfRef">Relationship to Other Work</a>
+      </h2>
+<span class="break"></span><dl class="dlParallel" id="appendix-B-1">
+        <dt id="appendix-B-1.1">MLS and MIMI:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-1.2">
+          <p id="appendix-B-1.2.1">Encove uses MLS <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span> with two extensions that keep
+post-quantum groups small, virtual clients
+<span>[<a href="#I-D.ietf-mls-virtual-clients" class="cite xref">I-D.ietf-mls-virtual-clients</a>]</span> and SlimMLS <span>[<a href="#I-D.robert-mls-slim" class="cite xref">I-D.robert-mls-slim</a>]</span>,
+uses partial MLS <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span> for large collections,
+and borrows the hub model of MIMI <span>[<a href="#I-D.ietf-mimi-arch" class="cite xref">I-D.ietf-mimi-arch</a>]</span> for
+ordering. It adds a storage layer and keys that outlive epochs.<a href="#appendix-B-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-B-1.3">Git:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-1.4">
+          <p id="appendix-B-1.4.1">Encove's data model follows git's object model <span>[<a href="#GIT" class="cite xref">GIT</a>]</span>: blobs, trees,
+and commits (here, revisions), named by their hashes. Unlike in git,
+every object is encrypted, references between objects carry
+decryption keys, and servers see only the list of references in each
+object's cleartext header.<a href="#appendix-B-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-B-1.5">JMAP:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-1.6">
+          <p id="appendix-B-1.6.1">JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span> defines data models for mail, contacts, and
+calendars that Encove schemas may reuse. JMAP itself assumes a server
+with access to plaintext.<a href="#appendix-B-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-B-1.7">Keyhive and Beelay:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-1.8">
+          <p id="appendix-B-1.8.1">Ink &amp; Switch's Keyhive project <span>[<a href="#KEYHIVE" class="cite xref">KEYHIVE</a>]</span> provides access control
+and synchronization for end-to-end encrypted local-first documents,
+and is the closest prior work. Encove differs in using MLS and in
+relying on federated always-online gateways.<a href="#appendix-B-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-B-1.9">Signal:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-1.10">
+          <p id="appendix-B-1.10.1">Signal introduced post-quantum key agreement in phases, first for
+session setup and later for the ratchet <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>, while keeping
+authentication traditional. Encove adopts post-quantum
+authentication from the start (<a href="#pq" class="auto internal xref">Section 4.9</a>), and shares Signal's
+preference for deniability (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>).<a href="#appendix-B-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="open-issues">
+<section id="appendix-C">
+      <h2 id="name-open-issues">
+<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
+      </h2>
+<span class="break"></span><dl class="dlParallel" id="appendix-C-1">
+        <dt id="appendix-C-1.1">Dependencies and analysis:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-C-1.2">
+          <p id="appendix-C-1.2.1">Encove depends on three MLS extensions that are still drafts. If one
+of them does not mature, collections can fall back as follows
+(<a href="#agility" class="auto internal xref">Section 3.6</a>):<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-1.2.2.1">
+              <p id="appendix-C-1.2.2.1.1">Virtual clients <span>[<a href="#I-D.ietf-mls-virtual-clients" class="cite xref">I-D.ietf-mls-virtual-clients</a>]</span>, a working group
+draft: without it, collections have one leaf per device, so groups
+grow with the number of devices, other members see each account's
+devices change, and post-quantum costs grow accordingly.<a href="#appendix-C-1.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="appendix-C-1.2.2.2">
+              <p id="appendix-C-1.2.2.2.1">SlimMLS <span>[<a href="#I-D.robert-mls-slim" class="cite xref">I-D.robert-mls-slim</a>]</span>, an individual draft that has not
+been formally analyzed: without it, MLS messages are larger.<a href="#appendix-C-1.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="appendix-C-1.2.2.3">
+              <p id="appendix-C-1.2.2.3.1">Partial MLS <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>, a working group draft that
+needs revision: without it, large collections are limited to the
+size of other collections; public collections are unaffected.<a href="#appendix-C-1.2.2.3.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="appendix-C-1.2.3">How partial members combine with virtual clients and SlimMLS has not
+been analyzed. Neither have the following mechanisms specific to
+Encove: writer keys derived from a writer secret and the MLS
+exporter (<a href="#signatures" class="auto internal xref">Section 4.8</a>); the handover of a virtual client's state
+through snapshots (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>); the cove's signed membership
+list, including moves that fork epochs (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>,
+<a href="#migration" class="auto internal xref">Section 3.8</a>); and the exchange of transparency log tree heads
+within collections (<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#appendix-C-1.2.3" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-D">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-D-1">TODO acknowledge.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-E">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Dirkjan Ochtman</span></div>
+<div dir="auto" class="left"><span class="org">XavaMedia</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:dirkjan@ochtman.nl" class="email">dirkjan@ochtman.nl</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>

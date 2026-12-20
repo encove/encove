@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Encove: Objects and Revisions</title>
+<meta content="Dirkjan Ochtman" name="author">
+<meta content="
+       Encove stores the data of each collection as a graph of immutable,
+encrypted, content-addressed objects: blobs hold content, trees map
+keys to values, and revisions record a complete state of the
+collection together with the revisions it was derived from. This
+document specifies the format of these objects, how they are
+encrypted and authenticated, how trees and large values are
+structured so that equal states produce equal objects, and the rules
+that devices and gateways apply to the revision graph. It is
+independent of how objects are transferred and of the application
+data they hold. 
+    " name="description">
+<meta content="rfc-tools 0.1.0" name="generator">
+<meta content="end-to-end encryption" name="keyword">
+<meta content="synchronization" name="keyword">
+<meta content="storage" name="keyword">
+<meta content="content-addressed storage" name="keyword">
+<meta content="draft-ochtman-encove-objects-latest" name="ietf.draft">
+<!-- Generator version information:
+  rfc-tools 0.1.0
+-->
+<link href="objects.md" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<script type="application/javascript">async function addMetadata(){try{const e=document.styleSheets[0].cssRules;for(let t=0;t<e.length;t++)if(/#identifiers/.exec(e[t].selectorText)){const a=e[t].cssText.replace("#identifiers","#external-updates");document.styleSheets[0].insertRule(a,document.styleSheets[0].cssRules.length)}}catch(e){console.log(e)}const e=document.getElementById("external-metadata");if(e)try{var t,a="",o=function(e){const t=document.getElementsByTagName("meta");for(let a=0;a<t.length;a++)if(t[a].getAttribute("name")===e)return t[a].getAttribute("content");return""}("rfc.number");if(o){t="https://www.rfc-editor.org/rfc/rfc"+o+".json";try{const e=await fetch(t);a=await e.json()}catch(e){t=document.URL.indexOf("html")>=0?document.URL.replace(/html$/,"json"):document.URL+".json";const o=await fetch(t);a=await o.json()}}if(!a)return;e.style.display="block";const s="",d="https://datatracker.ietf.org/doc",n="https://datatracker.ietf.org/ipr/search",c="https://www.rfc-editor.org/info",l=a.doc_id.toLowerCase(),i=a.doc_id.slice(0,3).toLowerCase(),f=a.doc_id.slice(3).replace(/^0+/,""),u={status:"Status",obsoletes:"Obsoletes",obsoleted_by:"Obsoleted By",updates:"Updates",updated_by:"Updated By",see_also:"See Also",errata_url:"Errata"};let h="<dl style='overflow:hidden' id='external-updates'>";["status","obsoletes","obsoleted_by","updates","updated_by","see_also","errata_url"].forEach(e=>{if("status"==e){a[e]=a[e].toLowerCase();var t=a[e].split(" "),o=t.length,w="",p=1;for(let e=0;e<o;e++)p<o?w=w+r(t[e])+" ":w+=r(t[e]),p++;a[e]=w}else if("obsoletes"==e||"obsoleted_by"==e||"updates"==e||"updated_by"==e){var g,m="",b=1;g=a[e].length;for(let t=0;t<g;t++)a[e][t]&&(a[e][t]=String(a[e][t]).toLowerCase(),m=b<g?m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>, ":m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>",b++);a[e]=m}else if("see_also"==e){var y,L="",C=1;y=a[e].length;for(let t=0;t<y;t++)if(a[e][t]){a[e][t]=String(a[e][t]);var _=a[e][t].slice(0,3),v=a[e][t].slice(3).replace(/^0+/,"");L=C<y?"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>, ":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>, ":"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>",C++}a[e]=L}else if("errata_url"==e){var R="";R=a[e]?R+"<a href='"+a[e]+"'>Errata exist</a> | <a href='"+d+"/"+l+"'>Datatracker</a>| <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>":"<a href='"+d+"/"+l+"'>Datatracker</a> | <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>",a[e]=R}""!=a[e]?"Errata"==u[e]?h+=`<dt>More info:</dt><dd>${a[e]}</dd>`:h+=`<dt>${u[e]}:</dt><dd>${a[e]}</dd>`:"Errata"==u[e]&&(h+=`<dt>More info:</dt><dd>${a[e]}</dd>`)}),h+="</dl>",e.innerHTML=h}catch(e){console.log(e)}else console.log("Could not locate metadata <div> element");function r(e){return e.charAt(0).toUpperCase()+e.slice(1)}}window.removeEventListener("load",addMetadata),window.addEventListener("load",addMetadata);</script>
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">Encove Objects</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Ochtman</td>
+<td class="center">Expires 23 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Network Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-ochtman-encove-objects-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-20" class="published">20 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-23">23 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">D. Ochtman</div>
+<div class="org">XavaMedia</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Encove: Objects and Revisions</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">Encove stores the data of each collection as a graph of immutable,
+encrypted, content-addressed objects: blobs hold content, trees map
+keys to values, and revisions record a complete state of the
+collection together with the revisions it was derived from. This
+document specifies the format of these objects, how they are
+encrypted and authenticated, how trees and large values are
+structured so that equal states produce equal objects, and the rules
+that devices and gateways apply to the revision graph. It is
+independent of how objects are transferred and of the application
+data they hold.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 23 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1" class="keepWithNext"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-presentation-language" class="internal xref">Presentation Language</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-overview" class="internal xref">Overview</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-inputs" class="internal xref">Inputs</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-object-suites" class="internal xref">Object Suites</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-objects" class="internal xref">Objects</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-encoding" class="internal xref">Encoding</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-padding" class="internal xref">Padding</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-protection-of-blobs-and-tre" class="internal xref">Protection of Blobs and Trees</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-replacing-the-deduplication" class="internal xref">Replacing the Deduplication Secret</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-public-collections" class="internal xref">Public Collections</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-values-and-trees" class="internal xref">Values and Trees</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-values" class="internal xref">Values</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-nodes" class="internal xref">Nodes</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-maps" class="internal xref">Maps</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
+                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-large-values" class="internal xref">Large Values</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-revisions" class="internal xref">Revisions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-header" class="internal xref">Header</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-content" class="internal xref">Content</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-protection" class="internal xref">Protection</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.4">
+                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-authentication" class="internal xref">Authentication</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-the-revision-graph" class="internal xref">The Revision Graph</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-validation" class="internal xref">Validation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-heads-and-merging" class="internal xref">Heads and Merging</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.3">
+                <p id="section-toc.1-1.8.2.3.1"><a href="#section-8.3" class="auto internal xref">8.3</a>.  <a href="#name-linear-history" class="internal xref">Linear History</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.4">
+                <p id="section-toc.1-1.8.2.4.1"><a href="#section-8.4" class="auto internal xref">8.4</a>.  <a href="#name-forks-and-rollbacks" class="internal xref">Forks and Rollbacks</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-history-and-retention" class="internal xref">History and Retention</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-full-history" class="internal xref">Full History</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-history-from-joining" class="internal xref">History from Joining</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.3">
+                <p id="section-toc.1-1.9.2.3.1"><a href="#section-9.3" class="auto internal xref">9.3</a>.  <a href="#name-retention" class="internal xref">Retention</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-schemas" class="internal xref">Schemas</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-versioning" class="internal xref">Versioning</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.1">
+                <p id="section-toc.1-1.14.2.1.1"><a href="#section-14.1" class="auto internal xref">14.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.2">
+                <p id="section-toc.1-1.14.2.2.1"><a href="#section-14.2" class="auto internal xref">14.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-open-issues" class="internal xref">Open Issues</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">The Encove architecture <span>[<a href="#ENCOVE-ARCH" class="cite xref">ENCOVE-ARCH</a>]</span> organizes data in collections.
+Each collection is one MLS group <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span> and one graph of
+revisions. This document specifies the store layer of that
+architecture: everything that is written once, kept for years, and
+verified by whoever reads it, regardless of which gateway, cache, or
+peer device supplied it.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">The document covers:<a href="#section-1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-3.1">
+          <p id="section-1-3.1.1">the encoding of objects, and how they are identified, encrypted, and
+padded (<a href="#objects" class="auto internal xref">Section 5</a>);<a href="#section-1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.2">
+          <p id="section-1-3.2.1">how values of any size are stored, and how trees are built so that
+their shape depends only on their content (<a href="#trees" class="auto internal xref">Section 6</a>);<a href="#section-1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.3">
+          <p id="section-1-3.3.1">revisions, and how they are encrypted and authenticated
+(<a href="#revisions" class="auto internal xref">Section 7</a>);<a href="#section-1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.4">
+          <p id="section-1-3.4.1">the rules for the revision graph: heads, merging, linear history,
+and the detection of forks and rollbacks (<a href="#graph" class="auto internal xref">Section 8</a>);<a href="#section-1-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.5">
+          <p id="section-1-3.5.1">history policies and retention (<a href="#history" class="auto internal xref">Section 9</a>); and<a href="#section-1-3.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-3.6">
+          <p id="section-1-3.6.1">what a schema has to define in order to store an application's
+records in a collection (<a href="#schemas" class="auto internal xref">Section 10</a>).<a href="#section-1-3.6.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-4">Three things are specified elsewhere. The keys that this document
+takes as inputs come from each collection's MLS group, as specified in
+<span>[<a href="#ENCOVE-GROUPS" class="cite xref">ENCOVE-GROUPS</a>]</span>. The exchange of objects between devices and
+gateways is specified in <span>[<a href="#ENCOVE-SYNC" class="cite xref">ENCOVE-SYNC</a>]</span>. Record types and their merge
+rules are specified by one schema document per application.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-5">Nothing in this document depends on a particular schema, and an
+implementation of it can be tested without a network or an MLS group,
+by supplying the inputs listed in <a href="#inputs" class="auto internal xref">Section 3.1</a> directly.<a href="#section-1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the terms account, device, gateway, home gateway,
+collection, object, blob, tree, revision, head, record, and schema as
+defined in <span>[<a href="#ENCOVE-ARCH" class="cite xref">ENCOVE-ARCH</a>]</span>, and the term epoch as defined in
+<span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span>. It additionally uses the following terms:<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-3">
+        <dt id="section-2-3.1">Format:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">
+          <p id="section-2-3.2.1">A 16-bit identifier that selects the version of the structures in
+this document together with an object suite (<a href="#suites" class="auto internal xref">Section 4</a>).<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Object identifier:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">
+          <p id="section-2-3.4.1">The hash of an object's complete encoding.<a href="#section-2-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.5">Reference:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.6">
+          <p id="section-2-3.6.1">An object identifier that appears in the cleartext header of another
+object.<a href="#section-2-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.7">Map:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.8">
+          <p id="section-2-3.8.1">An ordered set of entries, each with a unique key and a value,
+stored as one or more tree objects.<a href="#section-2-3.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.9">Node:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.10">
+          <p id="section-2-3.10.1">The content of one tree object: part of a map, or part of the list
+of chunks of a large value.<a href="#section-2-3.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.11">Value:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.12">
+          <p id="section-2-3.12.1">What a map stores under a key: bytes, or another map.<a href="#section-2-3.12.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<div id="notation">
+<section id="section-2.1">
+        <h3 id="name-presentation-language">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-presentation-language" class="section-name selfRef">Presentation Language</a>
+        </h3>
+<p id="section-2.1-1">Structures are defined in the TLS presentation language (Section 3 of
+<span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span>), with the variable-length vector headers defined in
+Section 2.1.2 of <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span>, written <code>&lt;V&gt;</code>.<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2">Every structure in this document has exactly one valid encoding.
+Decoders <span class="bcp14">MUST</span> reject vector lengths that are not minimally encoded,
+values outside the ranges defined here, and bytes that follow the end
+of a structure.<a href="#section-2.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="overview">
+<section id="section-3">
+      <h2 id="name-overview">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-overview" class="section-name selfRef">Overview</a>
+      </h2>
+<p id="section-3-1">A collection's data consists of objects of three types
+(<a href="#fig-overview" class="auto internal xref">Figure 1</a>). A revision names its parent revisions and one
+tree, the root of the collection's state. Trees store maps from keys
+to values. Small values are stored inside the tree that holds their
+key; larger ones are stored as blobs, and the largest as a sequence of
+blobs.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<span id="name-objects-and-the-references-"></span><div id="fig-overview">
+<figure id="figure-1">
+        <div class="alignLeft art-text artwork" id="section-3-2.1">
+<pre>
+           parent
+ revision ------&gt; revision ------&gt; ...
+    |
+    | root
+    v
+  tree ---+---&gt; tree ---+---&gt; blob
+          |             +---&gt; blob
+          +---&gt; tree -------&gt; tree ---+---&gt; blob     a large value,
+                                      +---&gt; blob     stored in chunks
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-objects-and-the-references-" class="selfRef">Objects and the References Between Them</a>
+        </figcaption></figure>
+</div>
+<p id="section-3-3">Each object has a cleartext header that lists the objects it
+references, followed by an encrypted body. Gateways read headers only:
+they can tell which objects a revision reaches, without learning any
+key, name, or content. The body of a tree holds, for each object it
+references, the key needed to decrypt that object. Holding the key of
+one revision therefore gives access to the whole state that the
+revision records.<a href="#section-3-3" class="pilcrow">¶</a></p>
+<div id="inputs">
+<section id="section-3.1">
+        <h3 id="name-inputs">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-inputs" class="section-name selfRef">Inputs</a>
+        </h3>
+<p id="section-3.1-1">This document takes the following as inputs. <span>[<a href="#ENCOVE-GROUPS" class="cite xref">ENCOVE-GROUPS</a>]</span>
+specifies how the members of a collection agree on each of them.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<span id="name-inputs-from-the-collections"></span><div id="tab-inputs">
+<table class="center" id="table-1">
+          <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-inputs-from-the-collections" class="selfRef">Inputs from the Collection's Group</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Input</th>
+              <th class="text-left" rowspan="1" colspan="1">Changes</th>
+              <th class="text-left" rowspan="1" colspan="1">Used for</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>format</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">When administrators move the collection to a new version</td>
+              <td class="text-left" rowspan="1" colspan="1">Selecting structures and algorithms (<a href="#suites" class="auto internal xref">Section 4</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>storage_key[e]</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">Every epoch</td>
+              <td class="text-left" rowspan="1" colspan="1">Encrypting revisions (<a href="#revision-protection" class="auto internal xref">Section 7.3</a>) and sealing values (<a href="#sealed" class="auto internal xref">Section 9.2</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>writer_key[e]</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">Every epoch</td>
+              <td class="text-left" rowspan="1" colspan="1">Authenticating revisions (<a href="#revision-auth" class="auto internal xref">Section 7.4</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Role of each account in epoch <code>e</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">With the access list</td>
+              <td class="text-left" rowspan="1" colspan="1">Accepting revisions (<a href="#validation" class="auto internal xref">Section 8.1</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>rotation_epoch</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">When a member is removed, or added under history from joining</td>
+              <td class="text-left" rowspan="1" colspan="1">Replacing the deduplication secret (<a href="#dedup" class="auto internal xref">Section 5.4</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Update mode</td>
+              <td class="text-left" rowspan="1" colspan="1">With the schema</td>
+              <td class="text-left" rowspan="1" colspan="1">Concurrent or linear history (<a href="#graph" class="auto internal xref">Section 8</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">History policy</td>
+              <td class="text-left" rowspan="1" colspan="1">When administrators change it</td>
+              <td class="text-left" rowspan="1" colspan="1">Sealing values (<a href="#history" class="auto internal xref">Section 9</a>)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Retention period</td>
+              <td class="text-left" rowspan="1" colspan="1">When administrators change it</td>
+              <td class="text-left" rowspan="1" colspan="1">Reclaiming storage (<a href="#retention" class="auto internal xref">Section 9.3</a>)</td>
+            </tr>
+          </tbody>
+        </table>
+</div>
+<p id="section-3.1-3">Two further secrets are carried in the revisions themselves
+(<a href="#revision-content" class="auto internal xref">Section 7.2</a>), because members that join later need them and
+cannot derive them from MLS:<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.1-4">
+          <dt id="section-3.1-4.1">Shape secret:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-4.2">
+            <p id="section-3.1-4.2.1">Chosen at random when the collection is created, and never changed.
+It keys the functions that decide where trees and large values are
+split (<a href="#maps" class="auto internal xref">Section 6.3</a>, <a href="#chunks" class="auto internal xref">Section 6.4</a>).<a href="#section-3.1-4.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-4.3">Deduplication secret:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-4.4">
+            <p id="section-3.1-4.4.1">Keys the derivation of object keys (<a href="#protection" class="auto internal xref">Section 5.3</a>), and is replaced
+as described in <a href="#dedup" class="auto internal xref">Section 5.4</a>.<a href="#section-3.1-4.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="suites">
+<section id="section-4">
+      <h2 id="name-object-suites">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-object-suites" class="section-name selfRef">Object Suites</a>
+      </h2>
+<p id="section-4-1">A format identifies the version of the structures in this document
+and an object suite. An object suite consists of:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-2.1">
+          <p id="section-4-2.1.1">A hash function <code>Hash</code>, with output length <code>Nh</code>.<a href="#section-4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.2">
+          <p id="section-4-2.2.1">A key derivation function, used through <code>Derive</code> as defined below,
+producing keys of length <code>Nk</code>.<a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.3">
+          <p id="section-4-2.3.1">An authenticated encryption algorithm <code>AEAD</code>, with key length <code>Nk</code>.
+It <span class="bcp14">MUST</span> be key-committing: it must be infeasible to find one
+ciphertext that decrypts successfully under two different keys.<a href="#section-4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.4">
+          <p id="section-4-2.4.1">A message authentication code <code>MAC</code>, with key length <code>Nk</code> and output
+length <code>Nm</code>.<a href="#section-4-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-4-2.5">
+          <p id="section-4-2.5.1">The parameters in <a href="#tab-params" class="auto internal xref">Table 2</a>.<a href="#section-4-2.5.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-4-3"><code>Derive</code> separates the uses of a secret by label:<a href="#section-4-3" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-4-4">
+<pre>
+struct {
+    opaque label&lt;V&gt;;
+    opaque context&lt;V&gt;;
+} DeriveInfo;
+
+Derive(secret, label, context) =
+    KDF(secret, DeriveInfo, Nk)
+</pre><a href="#section-4-4" class="pilcrow">¶</a>
+</div>
+<p id="section-4-5">where <code>label</code> is the string "Encove 1 " followed by the label given
+at each use, and <code>KDF</code> expands <code>secret</code> to <code>Nk</code> bytes using the
+encoded <code>DeriveInfo</code>.<a href="#section-4-5" class="pilcrow">¶</a></p>
+<span id="name-parameters-of-an-object-sui"></span><div id="tab-params">
+<table class="center" id="table-2">
+        <caption>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-parameters-of-an-object-sui" class="selfRef">Parameters of an Object Suite</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Parameter</th>
+            <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>KEY_MAX</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Greatest length of a key in a map</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>INLINE_MAX</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Greatest length of a value stored inside a node</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>CHUNK_MIN</code>, <code>CHUNK_AVG</code>, <code>CHUNK_MAX</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Least, expected, and greatest length of a chunk</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>FANOUT_BITS</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Base-2 logarithm of the expected number of items in a node</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>PadLen(n)</code>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">The padded length for content of <code>n</code> bytes</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-4-7">No structure in this document has optional parts or extension fields.
+Any change to a structure, an algorithm, or a parameter is a new
+format (<a href="#versioning" class="auto internal xref">Section 11</a>).<a href="#section-4-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="objects">
+<section id="section-5">
+      <h2 id="name-objects">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-objects" class="section-name selfRef">Objects</a>
+      </h2>
+<div id="encoding">
+<section id="section-5.1">
+        <h3 id="name-encoding">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-encoding" class="section-name selfRef">Encoding</a>
+        </h3>
+<div class="lang-tls-presentation sourcecode" id="section-5.1-1">
+<pre>
+enum {
+    reserved(0),
+    blob(1),
+    tree(2),
+    revision(3),
+    (255)
+} ObjectType;
+
+opaque ObjectID[Nh];
+
+struct {
+    uint16 format;
+    ObjectType type;
+    select (Object.type) {
+        case blob:     struct {};
+        case tree:     ObjectID children&lt;V&gt;;
+        case revision: RevisionHeader revision;
+    };
+    opaque body&lt;V&gt;;
+    select (Object.type) {
+        case blob:     struct {};
+        case tree:     struct {};
+        case revision: RevisionAuth auth;
+    };
+} Object;
+</pre><a href="#section-5.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-5.1-2">The fields before <code>body</code> are the object's header. <code>RevisionHeader</code> and
+<code>RevisionAuth</code> are defined in <a href="#revisions" class="auto internal xref">Section 7</a>.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<p id="section-5.1-3">An object's identifier is the hash of its encoding:<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.1-4">
+<pre>
+ObjectID = Hash(Object)
+</pre><a href="#section-5.1-4" class="pilcrow">¶</a>
+</div>
+<p id="section-5.1-5">The references of an object are the identifiers in its header: none
+for a blob, <code>children</code> for a tree, and the parents and root of a
+revision. In a tree, <code>children</code> <span class="bcp14">MUST</span> be in increasing order, compared
+as byte strings, and <span class="bcp14">MUST NOT</span> contain duplicates. The body refers to
+children by their position in this list, so the order of <code>children</code>
+reveals nothing about the order of the keys in the tree.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+<p id="section-5.1-6">Objects are immutable. An object whose encoding does not hash to the
+identifier by which it was requested <span class="bcp14">MUST</span> be discarded.<a href="#section-5.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="padding">
+<section id="section-5.2">
+        <h3 id="name-padding">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-padding" class="section-name selfRef">Padding</a>
+        </h3>
+<p id="section-5.2-1">Before encryption, the content of an object is padded:<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-5.2-2">
+<pre>
+struct {
+    opaque content&lt;V&gt;;
+    opaque zeros[PadLen(n) - n];
+} Padded;
+</pre><a href="#section-5.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-5.2-3">where <code>n</code> is the length of the encoded <code>content</code> field, including its
+length header. <code>PadLen</code> maps every length to one of a small set of
+sizes, so that the size of an object reveals only a few bits about its
+content. After decryption, a device <span class="bcp14">MUST</span> check that the padding has
+the length <code>PadLen</code> requires and consists of zero bytes.<a href="#section-5.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="protection">
+<section id="section-5.3">
+        <h3 id="name-protection-of-blobs-and-tre">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-protection-of-blobs-and-tre" class="section-name selfRef">Protection of Blobs and Trees</a>
+        </h3>
+<p id="section-5.3-1">A blob or tree is encrypted under a key derived from its own header
+and content, so that equal content produces equal objects:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.3-2">
+<pre>
+object_key = Derive(dedup_secret, "object", Hash(header || content))
+body       = AEAD.Seal(object_key, nonce, header, Padded)
+</pre><a href="#section-5.3-2" class="pilcrow">¶</a>
+</div>
+<p id="section-5.3-3"><code>header</code> is the encoding of the object's header, and <code>nonce</code> consists
+of zero bytes: each object key encrypts exactly one plaintext, because
+it is derived from that plaintext.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
+<p id="section-5.3-4">The key of an object is not stored in the object. It is carried by
+the tree or revision that references the object:<a href="#section-5.3-4" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-5.3-5">
+<pre>
+struct {
+    uint32 child;
+    opaque key[Nk];
+} Ref;
+</pre><a href="#section-5.3-5" class="pilcrow">¶</a>
+</div>
+<p id="section-5.3-6">In a tree, <code>child</code> is an index into the <code>children</code> of the tree's
+header. A revision has a single child, its root, and carries only the
+key (<a href="#revision-content" class="auto internal xref">Section 7.2</a>).<a href="#section-5.3-6" class="pilcrow">¶</a></p>
+<p id="section-5.3-7">Every entry of <code>children</code> <span class="bcp14">MUST</span> be named by at least one <code>Ref</code> in the
+body, and every <code>Ref</code> <span class="bcp14">MUST</span> name an entry of <code>children</code>. A device that
+decrypts a tree for which this does not hold <span class="bcp14">MUST</span> treat the tree as
+invalid. A writer therefore cannot make gateways keep or send objects
+that the tree does not use.<a href="#section-5.3-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="dedup">
+<section id="section-5.4">
+        <h3 id="name-replacing-the-deduplication">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-replacing-the-deduplication" class="section-name selfRef">Replacing the Deduplication Secret</a>
+        </h3>
+<p id="section-5.4-1">Every revision carries the deduplication secret that the objects it
+adds were encrypted under, and the epoch that secret belongs to
+(<a href="#revision-content" class="auto internal xref">Section 7.2</a>):<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5.4-2">
+<pre>
+dedup_secret = Derive(storage_key[dedup_epoch], "dedup", "")
+</pre><a href="#section-5.4-2" class="pilcrow">¶</a>
+</div>
+<p id="section-5.4-3">A device writing a revision uses the secret of its parent with the
+greatest <code>dedup_epoch</code>, unless that epoch is lower than the
+collection's <code>rotation_epoch</code>. In that case it uses the secret of the
+<code>rotation_epoch</code> if it holds that epoch's storage key, and that of its
+current epoch otherwise.<a href="#section-5.4-3" class="pilcrow">¶</a></p>
+<p id="section-5.4-4">The <code>rotation_epoch</code> advances when a member is removed, so that a
+removed member cannot recognize content added later. Under the history
+policy "history from joining" it also advances when a member is added,
+so that a new member cannot test guesses about content it is not
+allowed to read (<a href="#sealed" class="auto internal xref">Section 9.2</a>).<a href="#section-5.4-4" class="pilcrow">¶</a></p>
+<p id="section-5.4-5">Objects encrypted under an earlier secret remain valid, and are not
+re-encrypted. Content that is stored again after the secret was
+replaced produces a new object.<a href="#section-5.4-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="public">
+<section id="section-5.5">
+        <h3 id="name-public-collections">
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-public-collections" class="section-name selfRef">Public Collections</a>
+        </h3>
+<p id="section-5.5-1">In a public collection, bodies are not encrypted: the body of a blob,
+tree, or revision is its content, without padding. Public collections
+use formats whose object suite has <code>Nk</code> equal to zero, so that every
+<code>key</code> field is empty, and their revisions are signed
+(<a href="#revision-auth" class="auto internal xref">Section 7.4</a>).<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="trees">
+<section id="section-6">
+      <h2 id="name-values-and-trees">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-values-and-trees" class="section-name selfRef">Values and Trees</a>
+      </h2>
+<div id="values">
+<section id="section-6.1">
+        <h3 id="name-values">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-values" class="section-name selfRef">Values</a>
+        </h3>
+<p id="section-6.1-1">A map stores a value under each key:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-6.1-2">
+<pre>
+enum {
+    reserved(0),
+    inline(1),
+    blob(2),
+    chunks(3),
+    map(4),
+    sealed(5),
+    (255)
+} ValueType;
+
+struct {
+    ValueType type;
+    select (Value.type) {
+        case inline: opaque data&lt;V&gt;;
+        case blob:   Ref blob;
+        case chunks: uint64 length;
+                     Ref list;
+        case map:    Ref root;
+        case sealed: SealedValue sealed;
+    };
+} Value;
+</pre><a href="#section-6.1-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.1-3">A value is either a byte string or a map. For a byte string, its
+length decides how it is stored, so that equal byte strings are
+always stored the same way:<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.1-4.1">
+            <p id="section-6.1-4.1.1">A byte string of at most <code>INLINE_MAX</code> bytes is stored as <code>inline</code>.<a href="#section-6.1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-4.2">
+            <p id="section-6.1-4.2.1">A longer one is split into chunks (<a href="#chunks" class="auto internal xref">Section 6.4</a>). If this yields a
+single chunk, the value is stored as <code>blob</code>, referring to a blob
+whose content is the byte string.<a href="#section-6.1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-4.3">
+            <p id="section-6.1-4.3.1">Otherwise the value is stored as <code>chunks</code>: <code>length</code> is the length of
+the byte string, and <code>list</code> refers to the root node of its chunk
+list.<a href="#section-6.1-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-6.1-5">A value of type <code>map</code> refers to the root node of another map. Schemas
+use nested maps to group records, so that a group can be moved,
+copied, or compared as a whole.<a href="#section-6.1-5" class="pilcrow">¶</a></p>
+<p id="section-6.1-6">A value of type <code>sealed</code> wraps one of the three byte string forms, as
+described in <a href="#sealed" class="auto internal xref">Section 9.2</a>.<a href="#section-6.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="nodes">
+<section id="section-6.2">
+        <h3 id="name-nodes">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-nodes" class="section-name selfRef">Nodes</a>
+        </h3>
+<p id="section-6.2-1">The content of a tree object is a node:<a href="#section-6.2-1" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-6.2-2">
+<pre>
+enum {
+    reserved(0),
+    map(1),
+    list(2),
+    (255)
+} NodeType;
+
+struct {
+    opaque key&lt;V&gt;;
+    Value value;
+} Entry;
+
+struct {
+    opaque last_key&lt;V&gt;;
+    Ref node;
+} Branch;
+
+struct {
+    uint64 length;
+    Ref target;
+} Span;
+
+struct {
+    NodeType type;
+    uint8 level;
+    select (Node.type) {
+        case map:
+            select (Node.level) {
+                case 0:  Entry entries&lt;V&gt;;
+                default: Branch branches&lt;V&gt;;
+            };
+        case list:
+            Span spans&lt;V&gt;;
+    };
+} Node;
+</pre><a href="#section-6.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.2-3">Gateways cannot tell map nodes from list nodes, or the nodes of one
+map from those of a map nested inside it.<a href="#section-6.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="maps">
+<section id="section-6.3">
+        <h3 id="name-maps">
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-maps" class="section-name selfRef">Maps</a>
+        </h3>
+<p id="section-6.3-1">A map is a set of entries with distinct keys. A key is a byte string
+of 1 to <code>KEY_MAX</code> bytes. Keys are ordered as byte strings: the first
+differing byte decides, and a key that is a prefix of another comes
+first.<a href="#section-6.3-1" class="pilcrow">¶</a></p>
+<p id="section-6.3-2">A map is stored as a search tree whose shape is a function of its set
+of keys, in the manner of a Merkle search tree <span>[<a href="#MST" class="cite xref">MST</a>]</span>. Each key has a
+rank:<a href="#section-6.3-2" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-6.3-3">
+<pre>
+shape_key = Derive(shape_secret, "map", "")
+rank(key) = floor(LeadingZeroBits(MAC(shape_key, key)) / FANOUT_BITS)
+</pre><a href="#section-6.3-3" class="pilcrow">¶</a>
+</div>
+<p id="section-6.3-4">The nodes of a map are then determined as follows:<a href="#section-6.3-4" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-6.3-5">
+<li id="section-6.3-5.1">
+            <p id="section-6.3-5.1.1">The entries, in key order, are divided into level 0 nodes. A node
+ends after each entry whose key has a rank of at least 1, and after
+the last entry.<a href="#section-6.3-5.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-6.3-5.2">
+            <p id="section-6.3-5.2.1">For each level <code>n</code> greater than 0, there is one branch for every
+node at level <code>n - 1</code>, in order. Its <code>last_key</code> is the greatest key
+in that node or below it. The branches are divided into level <code>n</code>
+nodes. A node ends after each branch whose <code>last_key</code> has a rank of
+at least <code>n + 1</code>, and after the last branch.<a href="#section-6.3-5.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-6.3-5.3">
+            <p id="section-6.3-5.3.1">The first level that consists of a single node is the root. The map
+has no nodes above it.<a href="#section-6.3-5.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-6.3-6">A map without entries is a single level 0 node without entries.<a href="#section-6.3-6" class="pilcrow">¶</a></p>
+<p id="section-6.3-7">Because the rank depends on a secret, parties outside the collection
+cannot choose keys that degrade the tree. Because it depends only on
+the key, changing a value never moves the boundary between nodes, and
+inserting or deleting an entry changes one node per level, plus at
+most one neighbor.<a href="#section-6.3-7" class="pilcrow">¶</a></p>
+<p id="section-6.3-8">A device that reads a node <span class="bcp14">MUST</span> check that its keys are in order, that
+they fall within the range its parent's branches imply, and that the
+node ends where the rules above require. It <span class="bcp14">MUST</span> treat a map that
+fails these checks as invalid. This guarantees that two members who
+hold the same map hold the same objects, and that a lookup that does
+not find a key proves the key is absent.<a href="#section-6.3-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="chunks">
+<section id="section-6.4">
+        <h3 id="name-large-values">
+<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-large-values" class="section-name selfRef">Large Values</a>
+        </h3>
+<p id="section-6.4-1">A byte string longer than <code>INLINE_MAX</code> is split into chunks at
+positions chosen by a rolling hash over its content <span>[<a href="#FASTCDC" class="cite xref">FASTCDC</a>]</span>, keyed
+with:<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-6.4-2">
+<pre>
+chunk_key = Derive(shape_secret, "chunk", "")
+</pre><a href="#section-6.4-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.4-3">Every chunk is at least <code>CHUNK_MIN</code> bytes long, except the last, and
+at most <code>CHUNK_MAX</code>. Inserting or removing bytes changes the chunks
+around the edit and leaves the others as they were. Keying the hash
+keeps chunk lengths from identifying known content across collections.
+The object suite specifies the rolling hash exactly, since devices
+that split the same bytes differently would store them twice.<a href="#section-6.4-3" class="pilcrow">¶</a></p>
+<p id="section-6.4-4">Each chunk is a blob. The chunk list is a tree of nodes of type
+<code>list</code>. At level 0, each span refers to a chunk and gives its length.
+At higher levels, each span refers to a list node one level down and
+gives the total length of the chunks below it, so a reader can seek to
+any offset. Spans are divided into nodes as branches are in a map
+(<a href="#maps" class="auto internal xref">Section 6.3</a>), with the rank computed over the identifier of the object a
+span refers to:<a href="#section-6.4-4" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-6.4-5">
+<pre>
+rank(span) = floor(LeadingZeroBits(MAC(chunk_key, id)) / FANOUT_BITS)
+</pre><a href="#section-6.4-5" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="revisions">
+<section id="section-7">
+      <h2 id="name-revisions">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-revisions" class="section-name selfRef">Revisions</a>
+      </h2>
+<div id="revision-header">
+<section id="section-7.1">
+        <h3 id="name-header">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-header" class="section-name selfRef">Header</a>
+        </h3>
+<div class="lang-tls-presentation sourcecode" id="section-7.1-1">
+<pre>
+struct {
+    uint64 epoch;
+    ObjectID parents&lt;V&gt;;
+    ObjectID root;
+    opaque salt[Nh];
+} RevisionHeader;
+</pre><a href="#section-7.1-1" class="pilcrow">¶</a>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-7.1-2">
+          <dt id="section-7.1-2.1">
+<code>epoch</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.2">
+            <p id="section-7.1-2.2.1">The epoch of the collection's MLS group in which the revision was
+written.<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.3">
+<code>parents</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.4">
+            <p id="section-7.1-2.4.1">The revisions this one was derived from, in increasing order and
+without duplicates. It is empty only in the first revision of a
+collection.<a href="#section-7.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.5">
+<code>root</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.6">
+            <p id="section-7.1-2.6.1">The root node of the map that holds the collection's state.<a href="#section-7.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.7">
+<code>salt</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.8">
+            <p id="section-7.1-2.8.1">A value that is different for every revision written in an epoch,
+chosen at random.<a href="#section-7.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="revision-content">
+<section id="section-7.2">
+        <h3 id="name-content">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-content" class="section-name selfRef">Content</a>
+        </h3>
+<div class="lang-tls-presentation sourcecode" id="section-7.2-1">
+<pre>
+struct {
+    uint64 epoch;
+    opaque storage_key[Nk];
+} EpochKey;
+
+struct {
+    opaque root_key[Nk];
+    opaque author&lt;V&gt;;
+    uint64 time;
+    opaque shape_secret[Nk];
+    uint64 dedup_epoch;
+    opaque dedup_secret[Nk];
+    EpochKey earlier_keys&lt;V&gt;;
+    opaque annotation&lt;V&gt;;
+} RevisionContent;
+</pre><a href="#section-7.2-1" class="pilcrow">¶</a>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-7.2-2">
+          <dt id="section-7.2-2.1">
+<code>root_key</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.2">
+            <p id="section-7.2-2.2.1">The key of the root node.<a href="#section-7.2-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-2.3">
+<code>author</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.4">
+            <p id="section-7.2-2.4.1">The account that wrote the revision, as it is named on the
+collection's access list.<a href="#section-7.2-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-2.5">
+<code>time</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.6">
+            <p id="section-7.2-2.6.1">When the revision was written, according to the writing device, in
+milliseconds since 1970-01-01T00:00:00Z. Devices display it but <span class="bcp14">MUST NOT</span> rely on it for ordering.<a href="#section-7.2-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-2.7">
+<code>shape_secret</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.8">
+            <p id="section-7.2-2.8.1">The collection's shape secret (<a href="#inputs" class="auto internal xref">Section 3.1</a>). The first revision of a
+collection sets it; every other revision <span class="bcp14">MUST</span> repeat the value of
+its parents.<a href="#section-7.2-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-2.9">
+<code>dedup_epoch</code>, <code>dedup_secret</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.10">
+            <p id="section-7.2-2.10.1">The deduplication secret in use, and its epoch (<a href="#dedup" class="auto internal xref">Section 5.4</a>).<a href="#section-7.2-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-2.11">
+<code>earlier_keys</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.12">
+            <p id="section-7.2-2.12.1">Storage keys of earlier epochs, as required by the history policy
+(<a href="#history" class="auto internal xref">Section 9</a>), in increasing order of epoch.<a href="#section-7.2-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.2-2.13">
+<code>annotation</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.2-2.14">
+            <p id="section-7.2-2.14.1">Data that the schema attaches to a revision, such as a description
+of the change. It is empty unless the schema defines it.<a href="#section-7.2-2.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="revision-protection">
+<section id="section-7.3">
+        <h3 id="name-protection">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-protection" class="section-name selfRef">Protection</a>
+        </h3>
+<p id="section-7.3-1">A revision is encrypted under a key derived from the storage key of
+its epoch and its salt:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-7.3-2">
+<pre>
+revision_key = Derive(storage_key[epoch], "revision", salt)
+body         = AEAD.Seal(revision_key, nonce, header, Padded)
+</pre><a href="#section-7.3-2" class="pilcrow">¶</a>
+</div>
+<p id="section-7.3-3"><code>header</code> is the encoding of the object's header, <code>Padded</code> holds the
+encoded <code>RevisionContent</code>, and <code>nonce</code> consists of zero bytes.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="revision-auth">
+<section id="section-7.4">
+        <h3 id="name-authentication">
+<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-authentication" class="section-name selfRef">Authentication</a>
+        </h3>
+<div class="lang-tls-presentation sourcecode" id="section-7.4-1">
+<pre>
+enum {
+    reserved(0),
+    mac(1),
+    signature(2),
+    mac_and_signature(3),
+    (255)
+} AuthType;
+
+struct {
+    AuthType type;
+    select (RevisionAuth.type) {
+        case mac:
+            opaque mac[Nm];
+        case signature:
+            opaque signature&lt;V&gt;;
+        case mac_and_signature:
+            opaque mac[Nm];
+            opaque signature&lt;V&gt;;
+    };
+} RevisionAuth;
+</pre><a href="#section-7.4-1" class="pilcrow">¶</a>
+</div>
+<p id="section-7.4-2">The <code>mac</code> is computed with the writer key of the revision's epoch,
+over the encoding of the object up to and including <code>body</code>:<a href="#section-7.4-2" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-7.4-3">
+<pre>
+mac = MAC(writer_key[epoch], header || body)
+</pre><a href="#section-7.4-3" class="pilcrow">¶</a>
+</div>
+<p id="section-7.4-4">The <code>signature</code> covers the same bytes and is made with the signature
+key of the author's virtual client in the revision's epoch, using
+<code>SignWithLabel</code> (Section 5.1.2 of <span>[<a href="#RFC9420" class="cite xref">RFC9420</a>]</span>) with the label "Encove
+Revision".<a href="#section-7.4-4" class="pilcrow">¶</a></p>
+<p id="section-7.4-5">Revisions use <code>mac</code>, except that revisions of public collections use
+<code>signature</code>, and revisions of collections whose schema requires
+non-repudiation use <code>mac_and_signature</code>. <span>[<a href="#ENCOVE-ARCH" class="cite xref">ENCOVE-ARCH</a>]</span> explains this
+choice.<a href="#section-7.4-5" class="pilcrow">¶</a></p>
+<p id="section-7.4-6">Because the identifier of a revision covers its header, and the
+header names the revision's parents and root, authenticating a
+revision authenticates every object it reaches.<a href="#section-7.4-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="graph">
+<section id="section-8">
+      <h2 id="name-the-revision-graph">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-the-revision-graph" class="section-name selfRef">The Revision Graph</a>
+      </h2>
+<div id="validation">
+<section id="section-8.1">
+        <h3 id="name-validation">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-validation" class="section-name selfRef">Validation</a>
+        </h3>
+<p id="section-8.1-1">A device <span class="bcp14">MUST</span> check the following before it accepts a revision as a
+head of a collection:<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-8.1-2">
+<li id="section-8.1-2.1">
+            <p id="section-8.1-2.1.1">The format is the collection's current format, or one of its
+earlier formats (<a href="#versioning" class="auto internal xref">Section 11</a>).<a href="#section-8.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.2">
+            <p id="section-8.1-2.2.1">The epoch is not greater than the device's current epoch, and not
+lower than the epoch of any parent.<a href="#section-8.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.3">
+            <p id="section-8.1-2.3.1">The body decrypts, and the padding is valid (<a href="#padding" class="auto internal xref">Section 5.2</a>).<a href="#section-8.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.4">
+            <p id="section-8.1-2.4.1">The authentication is of the type the collection requires. The
+<code>mac</code>, if the device holds the writer key of the revision's epoch,
+and the <code>signature</code>, if present, are valid.<a href="#section-8.1-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.5">
+            <p id="section-8.1-2.5.1">The author held the writer or administrator role in the revision's
+epoch.<a href="#section-8.1-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.6">
+            <p id="section-8.1-2.6.1">If the epoch is lower than the device's current epoch, the author
+holds the writer or administrator role in the current epoch as
+well.<a href="#section-8.1-2.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.7">
+            <p id="section-8.1-2.7.1">The shape secret equals that of every parent, and the
+deduplication secret follows <a href="#dedup" class="auto internal xref">Section 5.4</a>.<a href="#section-8.1-2.7.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-2.8">
+            <p id="section-8.1-2.8.1">In a collection with linear history, the revision has exactly one
+parent, or none if it is the collection's first.<a href="#section-8.1-2.8.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-8.1-3">A device does not repeat checks 4 to 6 for the ancestors of a revision
+it has accepted. They are authenticated through the identifiers that
+lead to them from the accepted revision, and were vouched for by its
+author.<a href="#section-8.1-3" class="pilcrow">¶</a></p>
+<p id="section-8.1-4">Check 6 keeps an account that has lost the writer role from adding
+revisions under the writer key of an epoch in which it still had the
+role. To avoid losing work to this check, a device <span class="bcp14">MUST</span> process the
+Commits it has received before it writes, and writes revisions in its
+current epoch. A device that prepared revisions while offline writes
+them again in its current epoch before sending them; the trees and
+blobs they refer to stay as they are.<a href="#section-8.1-4" class="pilcrow">¶</a></p>
+<p id="section-8.1-5">A home gateway cannot decrypt revisions or check their <code>mac</code>. It <span class="bcp14">MUST</span>
+check, before storing a revision, that:<a href="#section-8.1-5" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-8.1-6">
+<li id="section-8.1-6.1">
+            <p id="section-8.1-6.1.1">it supports the revision's format, and the header is well-formed;<a href="#section-8.1-6.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-6.2">
+            <p id="section-8.1-6.2.1">it holds every object the revision references, and every object
+those objects reference;<a href="#section-8.1-6.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-6.3">
+            <p id="section-8.1-6.3.1">the revision's epoch is the collection's current epoch;<a href="#section-8.1-6.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-6.4">
+            <p id="section-8.1-6.4.1">the account presenting the revision is authorized to write in that
+epoch, as specified in <span>[<a href="#ENCOVE-SYNC" class="cite xref">ENCOVE-SYNC</a>]</span>; and<a href="#section-8.1-6.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-8.1-6.5">
+            <p id="section-8.1-6.5.1">in a collection with linear history, the revision's single parent
+is the collection's current head.<a href="#section-8.1-6.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+</section>
+</div>
+<div id="merging">
+<section id="section-8.2">
+        <h3 id="name-heads-and-merging">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-heads-and-merging" class="section-name selfRef">Heads and Merging</a>
+        </h3>
+<p id="section-8.2-1">A head is a revision that is not a parent of any other revision the
+device has accepted. In a collection with concurrent history, a device
+that holds several heads and has writer access merges them, by writing
+a revision that names all of them as parents.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<p id="section-8.2-2">The state of the merged revision is computed map by map, starting at
+the root. Let <code>base</code> be the state of the most recent common ancestor
+of two heads, and <code>left</code> and <code>right</code> the states of the heads:<a href="#section-8.2-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-8.2-3.1">
+            <p id="section-8.2-3.1.1">Subtrees whose root node has the same identifier in two of the
+three states are equal, and are not compared further.<a href="#section-8.2-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-8.2-3.2">
+            <p id="section-8.2-3.2.1">A key whose value is the same in <code>left</code> and <code>right</code>, or absent from
+both, keeps that outcome.<a href="#section-8.2-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-8.2-3.3">
+            <p id="section-8.2-3.3.1">A key that differs between <code>base</code> and exactly one head takes the
+outcome of that head: an entry that one head added, changed, or
+deleted is added, changed, or deleted.<a href="#section-8.2-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-8.2-3.4">
+            <p id="section-8.2-3.4.1">A key that both heads changed in different ways is resolved by the
+merge rule that the schema defines for the record (<a href="#schemas" class="auto internal xref">Section 10</a>). If
+both values are maps, the merge continues inside them.<a href="#section-8.2-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-8.2-4">Merge rules <span class="bcp14">MUST</span> be deterministic, and <span class="bcp14">MUST</span> give the same result
+whichever head is taken as <code>left</code>, and in whichever order more than
+two heads are merged. Two devices that merge the same heads then
+produce the same root node, and a later merge of their two revisions
+changes nothing.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
+<p id="section-8.2-5">A device that cannot read a value that a merge rule needs
+(<a href="#sealed" class="auto internal xref">Section 9.2</a>) <span class="bcp14">MUST NOT</span> merge those heads. It leaves them for a device
+that can.<a href="#section-8.2-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="linear">
+<section id="section-8.3">
+        <h3 id="name-linear-history">
+<a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-linear-history" class="section-name selfRef">Linear History</a>
+        </h3>
+<p id="section-8.3-1">In a collection with linear history, every revision has at most one
+parent, and the home gateway accepts a revision only if its parent is
+the current head (<a href="#validation" class="auto internal xref">Section 8.1</a>). A writer whose revision is refused
+fetches the new head, applies its change to that state, and writes
+again.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-2">Two revisions with the same parent are evidence of a fork
+(<a href="#forks" class="auto internal xref">Section 8.4</a>).<a href="#section-8.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="forks">
+<section id="section-8.4">
+        <h3 id="name-forks-and-rollbacks">
+<a href="#section-8.4" class="section-number selfRef">8.4. </a><a href="#name-forks-and-rollbacks" class="section-name selfRef">Forks and Rollbacks</a>
+        </h3>
+<p id="section-8.4-1">For each collection it synchronizes, a device <span class="bcp14">MUST</span> keep the
+identifiers of the heads it has accepted, in storage that survives
+restarts.<a href="#section-8.4-1" class="pilcrow">¶</a></p>
+<p id="section-8.4-2">When a device learns of new heads, from any source, it <span class="bcp14">MUST</span> check that
+every head it has kept is one of the new heads or an ancestor of one,
+by following <code>parents</code> from the new heads. If one is not, the source
+has shown the device an earlier or a divergent state. The device <span class="bcp14">MUST NOT</span> replace its state with the one shown, and <span class="bcp14">SHOULD</span> report the event
+to the user and to the other devices of its account.<a href="#section-8.4-2" class="pilcrow">¶</a></p>
+<p id="section-8.4-3">Because this check requires the revisions between the old heads and
+the new ones, gateways keep revisions for at least as long as
+<a href="#retention" class="auto internal xref">Section 9.3</a> requires.<a href="#section-8.4-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="history">
+<section id="section-9">
+      <h2 id="name-history-and-retention">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-history-and-retention" class="section-name selfRef">History and Retention</a>
+      </h2>
+<div id="full-history">
+<section id="section-9.1">
+        <h3 id="name-full-history">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-full-history" class="section-name selfRef">Full History</a>
+        </h3>
+<p id="section-9.1-1">Under the history policy "full history", values are not sealed. A
+member that can decrypt a head can read the whole state it records.<a href="#section-9.1-1" class="pilcrow">¶</a></p>
+<p id="section-9.1-2">To make earlier revisions readable as well, every revision carries, in
+<code>earlier_keys</code>, the storage key of each epoch that is lower than its
+own and is named by one of its parents. A member that follows
+<code>parents</code> from a head therefore obtains the key of every revision it
+reaches.<a href="#section-9.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sealed">
+<section id="section-9.2">
+        <h3 id="name-history-from-joining">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-history-from-joining" class="section-name selfRef">History from Joining</a>
+        </h3>
+<p id="section-9.2-1">Under the history policy "history from joining", <code>earlier_keys</code> <span class="bcp14">MUST</span>
+be empty, and every byte string value is sealed under the storage key
+of the epoch in which it was written:<a href="#section-9.2-1" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-9.2-2">
+<pre>
+struct {
+    uint64 epoch;
+    opaque salt[Nm];
+    opaque ciphertext&lt;V&gt;;
+} SealedValue;
+</pre><a href="#section-9.2-2" class="pilcrow">¶</a>
+</div>
+<div class="alignLeft art-text artwork" id="section-9.2-3">
+<pre>
+salt_key   = Derive(storage_key[epoch], "seal salt", "")
+salt       = MAC(salt_key, key || inner)
+seal_key   = Derive(storage_key[epoch], "seal", salt)
+ciphertext = AEAD.Seal(seal_key, nonce, key, inner)
+</pre><a href="#section-9.2-3" class="pilcrow">¶</a>
+</div>
+<p id="section-9.2-4"><code>inner</code> is the encoding of a <code>Value</code> of type <code>inline</code>, <code>blob</code>, or
+<code>chunks</code>, <code>key</code> is the key of the entry that holds the value, and
+<code>nonce</code> consists of zero bytes. After decryption, a device <span class="bcp14">MUST</span> check
+that <code>salt</code> has the value given above.<a href="#section-9.2-4" class="pilcrow">¶</a></p>
+<p id="section-9.2-5">A member that joined after <code>epoch</code> does not hold its storage key. It
+can see that the entry exists, and its key, but cannot read its value.
+It copies the entry unchanged into the revisions it writes.<a href="#section-9.2-5" class="pilcrow">¶</a></p>
+<p id="section-9.2-6">Values of type <code>map</code> are not sealed, so that every member can
+navigate the collection's state. Schemas for collections that use this
+policy <span class="bcp14">SHOULD NOT</span> put sensitive information in keys.<a href="#section-9.2-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="retention">
+<section id="section-9.3">
+        <h3 id="name-retention">
+<a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-retention" class="section-name selfRef">Retention</a>
+        </h3>
+<p id="section-9.3-1">A collection's retention period sets how long revisions are kept
+after they stop being heads. A gateway <span class="bcp14">MAY</span> delete a revision once it
+has not been a head for longer than the retention period. It then
+reclaims every object that no remaining revision reaches, by following
+references from the remaining revisions.<a href="#section-9.3-1" class="pilcrow">¶</a></p>
+<p id="section-9.3-2">A gateway <span class="bcp14">MUST NOT</span> delete a head, or an object that a head reaches.<a href="#section-9.3-2" class="pilcrow">¶</a></p>
+<p id="section-9.3-3">Deleting a revision leaves its children with a parent that can no
+longer be fetched. Devices <span class="bcp14">MUST</span> accept this for revisions older than
+the retention period, and treat such a parent as the end of the
+available history.<a href="#section-9.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="schemas">
+<section id="section-10">
+      <h2 id="name-schemas">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-schemas" class="section-name selfRef">Schemas</a>
+      </h2>
+<p id="section-10-1">A schema defines how one application's records are stored in a
+collection. This document places the following requirements on it. A
+schema <span class="bcp14">MUST</span> define:<a href="#section-10-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10-2.1">
+          <p id="section-10-2.1.1">its identifier and version, which the collection's group context
+names (<span>[<a href="#ENCOVE-GROUPS" class="cite xref">ENCOVE-GROUPS</a>]</span>);<a href="#section-10-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.2">
+          <p id="section-10-2.2.1">the layout of the root map: which keys it holds, which of them hold
+nested maps, and how the key of each record is formed;<a href="#section-10-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.3">
+          <p id="section-10-2.3.1">for each record type, a deterministic encoding of the record as a
+byte string, so that equal records produce equal values;<a href="#section-10-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.4">
+          <p id="section-10-2.4.1">whether collections that use it have concurrent or linear history;<a href="#section-10-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.5">
+          <p id="section-10-2.5.1">for concurrent history, a merge rule for each record type that meets
+the requirements of <a href="#merging" class="auto internal xref">Section 8.2</a>;<a href="#section-10-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.6">
+          <p id="section-10-2.6.1">its default history policy; and<a href="#section-10-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-10-2.7">
+          <p id="section-10-2.7.1">the content of the revision's <code>annotation</code>, if it uses one.<a href="#section-10-2.7.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-10-3">A schema can spread one record over several entries, for example to
+keep a small part that changes often apart from a large part that does
+not. Each entry is then merged, sealed, and deduplicated on its own.<a href="#section-10-3" class="pilcrow">¶</a></p>
+<p id="section-10-4">Since the order of keys is the only order a map provides, schemas form
+keys so that the entries an application reads together are adjacent.<a href="#section-10-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="versioning">
+<section id="section-11">
+      <h2 id="name-versioning">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-versioning" class="section-name selfRef">Versioning</a>
+      </h2>
+<p id="section-11-1">The <code>format</code> of an object identifies everything a device needs in
+order to parse and decrypt it. A collection's group context names its
+current format (<span>[<a href="#ENCOVE-GROUPS" class="cite xref">ENCOVE-GROUPS</a>]</span>). Devices write objects only in the
+current format. They continue to read objects in the collection's
+earlier formats.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-2">An object can reference objects written in an earlier format,
+provided that both formats have the same <code>Nh</code> and <code>Nk</code>. A collection
+that moves to a format in which either differs is written out again in
+full under the new format.<a href="#section-11-2" class="pilcrow">¶</a></p>
+<p id="section-11-3">Devices and gateways <span class="bcp14">MUST</span> reject objects in formats they do not
+support. A gateway that does not support a collection's format cannot
+host or follow the collection.<a href="#section-11-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-12">
+      <h2 id="name-security-considerations">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-12-1">The security goals and threat model of <span>[<a href="#ENCOVE-ARCH" class="cite xref">ENCOVE-ARCH</a>]</span> apply. This
+section collects considerations specific to the object format.<a href="#section-12-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-12-2">
+        <dt id="section-12-2.1">Convergent encryption:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.2">
+          <p id="section-12-2.2.1">Object keys are derived from content, so a party that holds the
+deduplication secret can test whether an object holds content it
+guesses. All parties that hold the secret are members that the
+history policy allows to read that content, provided the secret is
+replaced as <a href="#dedup" class="auto internal xref">Section 5.4</a> requires.<a href="#section-12-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-2.3">Nonce reuse:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.4">
+          <p id="section-12-2.4.1">Every use of <code>AEAD</code> in this document uses a zero nonce with a key
+that is used once: object keys and seal keys are derived from the
+plaintext and its associated data, and revision keys from a random
+salt. A device that reuses a revision salt within an epoch exposes
+the two revisions involved.<a href="#section-12-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-2.5">Key commitment:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.6">
+          <p id="section-12-2.6.1">Because <code>AEAD</code> is key-committing, a writer cannot produce one object
+that decrypts to different content for different members.<a href="#section-12-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-2.7">Canonical form:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.8">
+          <p id="section-12-2.8.1">The checks on padding (<a href="#padding" class="auto internal xref">Section 5.2</a>), references (<a href="#protection" class="auto internal xref">Section 5.3</a>),
+and the shape of maps (<a href="#maps" class="auto internal xref">Section 6.3</a>) ensure that a state has exactly one
+representation. Without them, a writer could hide entries from
+lookups, or cause members to disagree about a state while agreeing
+on its identifier.<a href="#section-12-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-2.9">Malicious writers:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.10">
+          <p id="section-12-2.10.1">A writer can replace the state of a collection with arbitrary
+content, and can construct maps with very large nodes by searching
+for keys of low rank. Devices <span class="bcp14">SHOULD</span> limit the size of the objects
+they accept.<a href="#section-12-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-2.11">Readers and revision authenticity:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.12">
+          <p id="section-12-2.12.1">The <code>mac</code> on a revision is made with a key that readers do not hold,
+so a reader cannot verify it. See <a href="#open-issues" class="auto internal xref">Appendix A</a>.<a href="#section-12-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-2.13">Untrusted input:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-2.14">
+          <p id="section-12-2.14.1">Every object is untrusted input until its identifier, decryption,
+and structure have been checked, and record content remains
+untrusted input to the schema's decoder after that.<a href="#section-12-2.14.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-13">
+      <h2 id="name-iana-considerations">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-13-1">This document will request registries for formats and object suites.
+The details are to be determined.<a href="#section-13-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-14">
+      <h2 id="name-references">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-14.1">
+        <h3 id="name-normative-references">
+<a href="#section-14.1" class="section-number selfRef">14.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8446">[RFC8446]</dt>
+        <dd>
+<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 8446</span>, <span class="seriesInfo">DOI 10.17487/RFC8446</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8446">https://www.rfc-editor.org/rfc/rfc8446</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9420">[RFC9420]</dt>
+      <dd>
+<span class="refAuthor">Barnes, R.</span>, <span class="refAuthor">Beurdouche, B.</span>, <span class="refAuthor">Robert, R.</span>, <span class="refAuthor">Millican, J.</span>, <span class="refAuthor">Omara, E.</span>, and <span class="refAuthor">K. Cohn-Gordon</span>, <span class="refTitle">"The Messaging Layer Security (MLS) Protocol"</span>, <span class="seriesInfo">RFC 9420</span>, <span class="seriesInfo">DOI 10.17487/RFC9420</span>, <time datetime="2023-07" class="refDate">July 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9420">https://www.rfc-editor.org/rfc/rfc9420</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-14.2">
+        <h3 id="name-informative-references">
+<a href="#section-14.2" class="section-number selfRef">14.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="ENCOVE-ARCH">[ENCOVE-ARCH]</dt>
+        <dd>
+<span class="refAuthor">Ochtman, D.</span>, <span class="refTitle">"Encove: Architecture and Threat Model for End-to-End Encrypted Storage and Synchronization"</span>, <span class="refContent">Work in Progress</span>, <time datetime="2026" class="refDate">2026</time>. </dd>
+<dd class="break"></dd>
+<dt id="ENCOVE-GROUPS">[ENCOVE-GROUPS]</dt>
+        <dd>
+<span class="refAuthor">Ochtman, D.</span>, <span class="refTitle">"Encove: Collection Groups"</span>, <span class="refContent">Work in Progress</span>, <time datetime="2026" class="refDate">2026</time>. </dd>
+<dd class="break"></dd>
+<dt id="ENCOVE-SYNC">[ENCOVE-SYNC]</dt>
+        <dd>
+<span class="refAuthor">Ochtman, D.</span>, <span class="refTitle">"Encove: Synchronization Protocol"</span>, <span class="refContent">Work in Progress</span>, <time datetime="2026" class="refDate">2026</time>. </dd>
+<dd class="break"></dd>
+<dt id="FASTCDC">[FASTCDC]</dt>
+        <dd>
+<span class="refAuthor">Xia, W.</span>, <span class="refAuthor">Zhou, Y.</span>, <span class="refAuthor">Jiang, H.</span>, <span class="refAuthor">Feng, D.</span>, <span class="refAuthor">Hua, Y.</span>, <span class="refAuthor">Hu, Y.</span>, <span class="refAuthor">Zhang, Y.</span>, and <span class="refAuthor">Q. Liu</span>, <span class="refTitle">"FastCDC: A Fast and Efficient Content-Defined Chunking Approach for Data Deduplication"</span>, <span class="refContent">USENIX Annual Technical Conference</span>, <time datetime="2016" class="refDate">2016</time>. </dd>
+<dd class="break"></dd>
+<dt id="MST">[MST]</dt>
+      <dd>
+<span class="refAuthor">Auvolat, A.</span> and <span class="refAuthor">F. Taïani</span>, <span class="refTitle">"Merkle Search Trees: Efficient State-Based CRDTs in Open Networks"</span>, <span class="refContent">38th Symposium on Reliable Distributed Systems (SRDS)</span>, <time datetime="2019" class="refDate">2019</time>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="open-issues">
+<section id="appendix-A">
+      <h2 id="name-open-issues">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
+      </h2>
+<span class="break"></span><dl class="dlParallel" id="appendix-A-1">
+        <dt id="appendix-A-1.1">Structure encoding:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.2">
+          <p id="appendix-A-1.2.1">This draft encodes objects in the TLS presentation language with the
+vector headers of MLS, which every implementation needs for MLS
+anyway. A compact positional encoding with its own variable-length
+integers is the main alternative. Record encodings are a separate
+choice, left to schemas.<a href="#appendix-A-1.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.3">Revision authenticity for readers:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.4">
+          <p id="appendix-A-1.4.1">Readers hold storage keys but not writer keys. They cannot verify a
+revision's <code>mac</code>, and they hold everything needed to encrypt a
+revision. A reader that colludes with a gateway can therefore show
+forged revisions to other readers, though not to writers. Closing
+this gap needs a mechanism that readers can verify but not produce,
+at an acceptable size.<a href="#appendix-A-1.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.5">Ancestry across the retention period:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.6">
+          <p id="appendix-A-1.6.1">A device that returns after more than the retention period holds
+heads whose descendants the gateway has deleted. It cannot check
+that the current heads descend from them (<a href="#forks" class="auto internal xref">Section 8.4</a>), and it cannot
+compute a merge base other than its own last state. Gateways may
+need to keep revisions, without the trees they reach, for much
+longer than the retention period.<a href="#appendix-A-1.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.7">Several merge bases:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.8">
+          <p id="appendix-A-1.8.1">After two devices merge the same heads concurrently, later merges
+can have more than one most recent common ancestor. <a href="#merging" class="auto internal xref">Section 8.2</a>
+needs a rule for this case.<a href="#appendix-A-1.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.9">Node size:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.10">
+          <p id="appendix-A-1.10.1">The number of entries in a node is unbounded in principle. A hard
+limit that splits oversized nodes would bound it, at the cost of an
+insertion occasionally moving several boundaries.<a href="#appendix-A-1.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.11">Changing the history policy:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.12">
+          <p id="appendix-A-1.12.1">Switching a collection from history from joining to full history
+leaves entries sealed under storage keys that later members lack.
+The switch needs to supply those keys, or rewrite the entries.<a href="#appendix-A-1.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.13">Initial object suite:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.14">
+          <p id="appendix-A-1.14.1">The algorithms, the rolling hash, <code>PadLen</code>, and the values of the
+parameters in <a href="#tab-params" class="auto internal xref">Table 2</a> are to be determined.<a href="#appendix-A-1.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-A-1.15">References across formats:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-A-1.16">
+          <p id="appendix-A-1.16.1"><a href="#versioning" class="auto internal xref">Section 11</a> requires rewriting a collection when the length of
+identifiers or keys changes. Identifiers that carry their own length
+would avoid that.<a href="#appendix-A-1.16.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-B">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-B-1">TODO acknowledge.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Dirkjan Ochtman</span></div>
+<div dir="auto" class="left"><span class="org">XavaMedia</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:dirkjan@ochtman.nl" class="email">dirkjan@ochtman.nl</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
