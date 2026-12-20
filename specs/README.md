@@ -6,6 +6,7 @@ IETF Internet-Drafts.
 | File | Document |
 | --- | --- |
 | [architecture.md](architecture.md) | Encove: Architecture and Threat Model for End-to-End Encrypted Storage and Synchronization |
+| [objects.md](objects.md) | Encove: Objects and Revisions |
 
 ## Building
 
