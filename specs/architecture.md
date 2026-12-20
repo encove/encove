@@ -1286,9 +1286,10 @@ The security goals rely on the following assumptions:
 |---|---|---|
 | Record content, files, message bodies | No, except in public collections | Encrypted under keys only devices hold |
 | Names of unlisted collections and of records; subjects; titles | No | Inside encrypted trees |
-| Members of each cove | Home gateway | Needed to enforce cove policy |
+| Members of each cove | Home gateway and gateways of members | Needed to enforce cove policy and to follow moves |
 | Names and descriptions of listed collections | Home gateway and gateways of members | Cove directory |
 | Access list of each collection, with roles | Home gateway and gateways of members | Needed to enforce access and validate Commits |
+| Accounts that follow a public collection | Gateways involved in fetching it | They fetch it on those accounts' behalf |
 | An account's devices, and which collections each synchronizes | The account's own gateway | It serves those devices; others see one virtual client per account |
 | Account that wrote each revision | Yes | Needed to enforce write access |
 | Shape of the revision graph and of trees | Yes | Needed for synchronization and reclamation |
@@ -1411,30 +1412,13 @@ bridges, is untrusted input to the parsers on every device.
 # Privacy Considerations
 
 Following {{RFC6973}}, the main privacy risks are surveillance and
-correlation through metadata:
+correlation through the metadata in {{tab-metadata}}. Across many
+coves, cove membership and access lists reveal part of a user's social
+graph to the gateways involved, and the shape of a collection's
+revision graph reveals something about its size and activity
+({{rationale-revisions}}).
 
-* Gateways that host or follow a cove learn which accounts belong to
-  it and which collections each can access. Across many coves, this
-  reveals part of a user's social graph to the gateways involved.
-
-* Revisions and Commits name accounts, not devices. Other members, and
-  gateways other than the account's own, cannot tell which device
-  acted or how many devices an account has.
-
-* An account's own gateway learns which of its devices synchronize
-  which collections, such as which collections a user keeps on a
-  phone.
-
-* Listing a collection in the cove directory reveals its name and
-  description to the gateways of the cove's members. Collections are
-  unlisted by default.
-
-* Fetching a public collection reveals to the gateways involved which
-  accounts follow it ({{access}}).
-
-* Gateways that store a collection see the shape of its revision graph
-  and trees, which reveals something about its size and activity
-  ({{rationale-revisions}}).
+Two exposures are to parties other than gateways:
 
 * Direct device connections reveal device IP addresses to the peer
   device. Implementations should let users restrict direct connections,
