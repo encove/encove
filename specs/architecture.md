@@ -1062,7 +1062,9 @@ the hash of the plaintext, a keyed form of message-locked encryption
 object and is stored once; identical content in different collections
 produces unrelated objects. The deduplication secret is replaced when
 a member is removed, so a removed member cannot recognize content added
-later.
+later. Under history from joining ({{history}}), it is also replaced
+when a member is added, so that a new member cannot use it to test
+guesses about records written before it joined.
 
 Each object key encrypts exactly one plaintext. The authenticated
 encryption algorithm used for objects MUST be key-committing
