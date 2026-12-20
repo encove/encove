@@ -1140,6 +1140,12 @@ removed from an account, cannot derive later exporter secrets, so they
 lose the writer key through MLS; replacing the writer secret as well
 keeps them from passing it to a reader, who knows the exporter.
 
+An account that joins or rejoins as a writer with an external Commit
+({{groups}}) cannot receive the writer secret in that Commit. The
+first writer or administrator to process it sends the secret,
+encrypted to the new leaf, in a Commit of its own. Until then the
+account can read but not write.
+
 Gateways cannot check these codes. Instead, once per epoch, a writer's
 virtual client signs a write authorization for the collection, which
 its gateway presents to the home gateway with the revisions the
