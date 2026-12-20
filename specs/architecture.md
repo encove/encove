@@ -1767,11 +1767,14 @@ Dependencies and analysis:
   How partial members combine with virtual clients and SlimMLS has not
   been analyzed. Neither have the following mechanisms specific to
   Encove: writer keys derived from a writer secret and the MLS
-  exporter ({{signatures}}); the handover of a virtual client's state
-  through snapshots ({{virtual-clients}}); the cove's signed membership
-  list, including moves that fork epochs ({{hierarchy}},
-  {{migration}}); and the exchange of transparency log tree heads
-  within collections ({{identity}}).
+  exporter ({{signatures}}); the closing of epochs by naming heads in
+  Commits ({{epochs}}); the chain of identity keys ({{identity}}); the
+  handover of a virtual client's state through snapshots
+  ({{virtual-clients}}); storage keys sealed to recovery devices
+  ({{recovery}}); the cove's signed membership list, including the
+  precedence of administrators and moves that fork epochs
+  ({{hierarchy}}, {{migration}}); and the exchange of transparency log
+  tree heads within collections ({{identity}}).
 
 
 # Acknowledgments
