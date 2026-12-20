@@ -1047,6 +1047,35 @@ outside the collection ({{rationale-deniability}}). Schemas that need
 non-repudiation can additionally require a signature on each revision,
 as public collections do ({{access}}).
 
+## Closing Epochs {#epochs}
+
+The keys of an epoch stay with everyone who held them, including
+accounts and devices that have since been removed. Two rules keep
+those keys from being used once the epoch has ended:
+
+* Every Commit names the heads that its sender has seen. A device
+  accepts a revision that names an earlier epoch only if it is one of
+  the heads named by the Commit that ended that epoch, or an ancestor
+  of one. It rejects any other revision for that epoch, even though
+  the revision's authentication code is valid.
+
+* A device writes revisions only in the newest epoch it knows. Before
+  it uploads revisions that it wrote while offline, it processes the
+  Commits it missed and writes those revisions again in the current
+  epoch. The home gateway accepts revisions only for the current
+  epoch.
+
+A removed member, or a device removed from an account, therefore
+cannot add revisions to a collection by naming an epoch whose keys it
+still holds. A Commit whose sender had not seen every head costs a
+second write, by the author of each revision it missed or by another
+writer that had already received it, but loses no data.
+
+A gateway can still keep a writer in an earlier epoch, whose storage
+key a removed member holds, by withholding Commits from it. This lasts
+until the writer learns of a Commit from the gateway or from another
+device ({{direct}}).
+
 ## Post-Quantum Security {#pq}
 
 Encove protects both confidentiality and authentication against a
