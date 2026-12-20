@@ -986,7 +986,10 @@ Clients present every recovery device to the user explicitly: who
 holds it, and that it can act as the account. A recovery device is
 enrolled only with the user's confirmation on an existing device, and
 a cove that requires organizational recovery says so before the user
-joins it. Since device lists are in the transparency log ({{identity}}),
+joins it. Organizational recovery lets the organization act as the
+account wherever the account is a member, including in other coves, so
+clients advise the user to join such a cove with an account used for
+it alone. Since device lists are in the transparency log ({{identity}}),
 a recovery device added without the user's knowledge is detected like
 any other new device.
 
@@ -1309,7 +1312,7 @@ Future quantum adversary:
 | Network attacker | Observe who communicates, when, and how much; drop, delay, replay, and inject packets | Read or modify any protocol data |
 | Honest-but-curious gateway | Learn metadata ({{metadata}}) | Learn content |
 | Malicious gateway | Deny service; delete data; withhold revisions; block Commits; substitute keys | Read or forge data; grant access; roll back or fork undetected; hide key substitution |
-| Cove administrator | Admit accounts, including its own; set cove policy; join collections open to the cove | Read or grant access to other collections it is not a member of |
+| Cove administrator | Admit accounts, including its own; set cove policy, including a required organizational account or organizational recovery that it controls ({{access}}, {{recovery}}); join collections open to the cove | Gain access to a collection unseen: the organizational account appears on access lists, and organizational recovery on each member's device list |
 | Malicious member | Read what the history policy allows; write revisions as a writer, attributing them to any writer; grant access as an administrator | Write revisions as a reader; erase history within the retention period; give members different plaintexts for one object |
 | Removed member | Keep data it already had | Read data written after removal; recognize new deduplicated content |
 | Compromised device | Act as its account in every collection while compromised | Read data written after its removal and the account's leaf updates |
