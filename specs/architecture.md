@@ -768,6 +768,18 @@ appears only as its virtual client. Private identity, device, and
 virtual client keys are held only by the account's devices, never by a
 gateway.
 
+The private identity key is kept in the account collection, where
+every device of the account can use it. It is therefore replaced
+whenever a device is removed from the account: the remaining devices
+create a new identity key in the account collection's new epoch, which
+the removed device cannot read, and sign it with the key it replaces.
+An account's identity is thus a chain of keys, and a party that knows
+one of them follows the chain to the current one. A removed device
+still holds the earlier private key and can sign a successor of its
+own, but only as a second successor to a key whose successor is
+already published. Transparency logs accept one successor for each
+key, and anyone who has seen the real successor rejects another.
+
 A device that wants to add another account to a collection fetches
 that account's identity key and a KeyPackage for its virtual client
 through its own gateway. Either gateway on that path could substitute
@@ -871,9 +883,10 @@ Adding a device to an account is a Commit in the account collection
 only. Removing one takes more work: the remaining devices remove it
 from the account collection, update the virtual client's leaf in every
 collection the account belongs to (rejoining those whose state no
-remaining device holds), and replace the KeyPackages the account has
-published. Until those updates are complete, the removed device can
-still read new data in the collections not yet updated.
+remaining device holds), and replace the account's identity key
+({{identity}}) and the KeyPackages the account has published. Until
+those updates are complete, the removed device can still read new data
+in the collections not yet updated.
 
 The account's gateway hosts the account collection, so it validates
 changes to an account's devices against its signed device list, just
