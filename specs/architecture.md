@@ -1153,17 +1153,20 @@ encrypted to the new leaf, in a Commit of its own. Until then the
 account can read but not write.
 
 Gateways cannot check these codes. Instead, once per epoch, a writer's
-virtual client signs a write authorization for the collection, which
-its gateway presents to the home gateway with the revisions the
-account writes in that epoch. The home gateway checks the
-authorization against the access list before storing revisions. This
+virtual client signs a write authorization that names the collection,
+the epoch, and the account's gateway. That gateway presents it to the
+home gateway with the revisions the account writes in that epoch. The
+home gateway accepts the authorization from no other gateway, and
+checks it against the access list before storing revisions. This
 keeps non-writers from consuming storage, but devices do not rely on
 it: a reader cannot write, even with the help of a malicious gateway.
 
 Members therefore know that a revision was written by a writer of the
 collection, and which account it names, but writers can attribute a
 revision to another writer, and a revision proves nothing to anyone
-outside the collection ({{rationale-deniability}}). Schemas that need
+outside the collection ({{rationale-deniability}}). A write
+authorization does show anyone who holds it that the account was
+writing to the collection in that epoch, though not what it wrote. Schemas that need
 non-repudiation can additionally require a signature on each revision,
 as public collections do ({{access}}).
 
