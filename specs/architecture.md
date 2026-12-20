@@ -572,9 +572,12 @@ This structure has several consequences:
   edit to a large file transfers only the chunks that changed.
 
 * Gateways reclaim storage without reading it. A collection's
-  retention policy sets how long revisions are kept; gateways drop
-  older revisions, keep the state that the remaining revisions record,
-  and reclaim objects that none of them reaches.
+  retention policy, recorded with its access list ({{groups}}), sets
+  how long revisions are kept. Gateways drop the content of older
+  revisions but keep their headers, so that devices can still check
+  that a state descends from the heads they remember. They keep the
+  state that the remaining revisions record, and reclaim objects that
+  none of them reaches.
 
 Trees are structured so that their shape depends only on the records
 they contain and a secret of the collection ({{objects}}), not on the
@@ -882,9 +885,9 @@ the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
 ({{virtual-clients}}).
 
-The access list, together with the collection's update mode
-({{data-model}}), history policy ({{history}}), and version
-({{agility}}), is carried in an
+The access list, together with the collection's update mode and
+retention policy ({{data-model}}), history policy ({{history}}), and
+version ({{agility}}), is carried in an
 extension of the MLS group context, so all members agree on them, and
 changing them is a Commit like any other. Members and gateways accept such a Commit only from an
 administrator. The group context also carries the hash of a version of
@@ -1252,7 +1255,10 @@ Fork and rollback detection:
   the gateway must supply the withheld revision or be detected.
   Devices that exchange revisions, directly or through another
   gateway, therefore detect a fork. This is fork consistency in the
-  sense of {{SUNDR}}.
+  sense of {{SUNDR}}. Devices include the heads they remember in the
+  snapshots they write to the account collection
+  ({{virtual-clients}}), so that a device new to a collection starts
+  from what the account's other devices have seen.
 
 Bounded metadata:
 : Gateways learn only the metadata listed in {{metadata}}.
