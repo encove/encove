@@ -1029,7 +1029,11 @@ History from joining:
 : Storage keys of earlier epochs are not passed on, and the keys for
   records are wrapped under the storage key of the epoch in which they
   were written, so a new member can read only records written after it
-  joined. This suits chat.
+  joined. It still reads the trees of the current state, and so learns
+  how many earlier records there are and the names under which they
+  are stored. A record that changes after the member joined is written
+  under the current storage key, along with any earlier state that its
+  merge rules keep. This suits chat.
 
 Each schema names a default history policy; where it does not, the
 default is history from joining, which exposes less to a member added
