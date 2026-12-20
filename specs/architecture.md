@@ -1088,13 +1088,16 @@ revision names the account that wrote it and carries a message
 authentication code under the writer key of the epoch it names.
 Devices accept a revision only if this code is valid.
 
-An administrator replaces the writer secret whenever an account that
-remains a member loses the writer role, and sends it to each writer
-encrypted to that writer's leaf in the same Commit; new writers receive
-the current writer secret the same way. Accounts that leave the
-collection, and devices removed from an account, lose access to the
-writer key through MLS, since they cannot derive later exporter
-secrets.
+An administrator replaces the writer secret in every Commit that
+removes a writer from the collection or takes away its writer role,
+and sends the new one to each remaining writer encrypted to that
+writer's leaf in the same Commit; new writers receive the current
+writer secret the same way. A writer replaces it likewise in the
+Commit that updates its leaf after one of its devices was removed
+({{virtual-clients}}). Accounts that leave the collection, and devices
+removed from an account, cannot derive later exporter secrets, so they
+lose the writer key through MLS; replacing the writer secret as well
+keeps them from passing it to a reader, who knows the exporter.
 
 Gateways cannot check these codes. Instead, once per epoch, a writer's
 virtual client signs a write authorization for the collection, which
