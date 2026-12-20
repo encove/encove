@@ -1,0 +1,69 @@
+name: Specs
+
+# Publishes the HTML renderings of specs/ to GitHub Pages, served from the
+# gh-pages branch: main at the root, each open PR under pr-preview/pr-<N>/.
+#
+# Repository settings this needs:
+# - Pages: source "Deploy from a branch", branch gh-pages, folder / (root)
+# - Actions > General > Workflow permissions: "Read and write permissions"
+
+on:
+  push:
+    branches: [main]
+    paths: ["specs/**", ".github/workflows/specs.yml"]
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+    paths: ["specs/**", ".github/workflows/specs.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: specs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  specs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find rfc-tools revision
+        if: github.event.action != 'closed'
+        id: rfc-tools
+        run: echo "rev=$(git ls-remote https://github.com/djc/rfc-tools HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache rfc-tools
+        if: github.event.action != 'closed'
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/rfc-tools
+          key: rfc-tools-${{ runner.os }}-${{ steps.rfc-tools.outputs.rev }}
+
+      - name: Install rfc-tools
+        if: github.event.action != 'closed' && steps.cache.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/djc/rfc-tools --rev ${{ steps.rfc-tools.outputs.rev }}
+
+      - name: Build HTML
+        if: github.event.action != 'closed'
+        run: make -C specs
+
+      - name: Deploy PR preview
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: specs/build
+          preview-branch: gh-pages
+          umbrella-dir: preview
+          qr-code: false
+
+      - name: Deploy main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: specs/build
+          branch: gh-pages
+          clean-exclude: preview
+          force: false
