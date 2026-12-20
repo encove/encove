@@ -1406,7 +1406,10 @@ specified separately.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
                 <p id="section-toc.1-1.4.2.8.1"><a href="#section-4.8" class="auto internal xref">4.8</a>.  <a href="#name-authenticity-of-revisions" class="internal xref">Authenticity of Revisions</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.9">
-                <p id="section-toc.1-1.4.2.9.1"><a href="#section-4.9" class="auto internal xref">4.9</a>.  <a href="#name-post-quantum-security" class="internal xref">Post-Quantum Security</a></p>
+                <p id="section-toc.1-1.4.2.9.1"><a href="#section-4.9" class="auto internal xref">4.9</a>.  <a href="#name-closing-epochs" class="internal xref">Closing Epochs</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.10">
+                <p id="section-toc.1-1.4.2.10.1"><a href="#section-4.10" class="auto internal xref">4.10</a>. <a href="#name-post-quantum-security" class="internal xref">Post-Quantum Security</a></p>
 </li>
             </ul>
 </li>
@@ -1859,11 +1862,25 @@ chosen by the creator, and the cove is identified by the hash of that
 version. The identifier is therefore unique even for coves created
 with the same members, binds the cove to its creator, and does not
 depend on where the cove is hosted (<a href="#migration" class="auto internal xref">Section 3.8</a>).<a href="#section-3.2-4" class="pilcrow">¶</a></p>
-<p id="section-3.2-5">A collection belongs to exactly one cove. Its access list names the
+<p id="section-3.2-5">The list orders the cove's administrators by when they were appointed,
+starting with the creator, and an administrator can remove or demote
+only those appointed after it. When two versions replace the same
+version, devices and gateways follow the one signed by the
+administrator appointed earlier, and discard the other with every
+version built on it. If one administrator signed both, they follow the
+one with the lower hash and warn the user that the administrator's key
+may be compromised.<a href="#section-3.2-5" class="pilcrow">¶</a></p>
+<p id="section-3.2-6">Each collection's group context carries the hash of a version of the
+list (<a href="#groups" class="auto internal xref">Section 4.2</a>). A Commit names the newest version its sender knows,
+and never an earlier one than the Commit before it. A device or
+gateway that has not seen the list before thereby learns a recent
+version from the collections it joins, and rejects a list that does
+not contain that version.<a href="#section-3.2-6" class="pilcrow">¶</a></p>
+<p id="section-3.2-7">A collection belongs to exactly one cove. Its access list names the
 member accounts that can read it and those that can write to it, all
 of which must be members of the cove. <a href="#rationale-hierarchy" class="auto internal xref">Appendix A.1</a> explains
-why access and encryption are per collection rather than per cove.<a href="#section-3.2-5" class="pilcrow">¶</a></p>
-<p id="section-3.2-6">Collections are unlisted by default: an account learns of one when it
+why access and encryption are per collection rather than per cove.<a href="#section-3.2-7" class="pilcrow">¶</a></p>
+<p id="section-3.2-8">Collections are unlisted by default: an account learns of one when it
 is given access, by invitation or out of band. A collection's
 administrators can instead list it in the cove's directory, which the
 home gateway keeps in plaintext and every member of the cove can
@@ -1871,15 +1888,15 @@ browse. An entry gives the collection's name, a description, and
 whether any member of the cove may join it or must ask an
 administrator (<a href="#access" class="auto internal xref">Section 3.3</a>). Each entry is signed by the administrator
 who listed the collection, so gateways can withhold entries but not
-forge them.<a href="#section-3.2-6" class="pilcrow">¶</a></p>
-<p id="section-3.2-7">Each account can access some of the collections in each cove it
+forge them.<a href="#section-3.2-8" class="pilcrow">¶</a></p>
+<p id="section-3.2-9">Each account can access some of the collections in each cove it
 belongs to, and each of its devices chooses which of those to
 synchronize. The account's list of accessible collections, its private
 keys, and its devices' choices are kept in its account collection,
-which all its devices synchronize. <a href="#fig-hierarchy" class="auto internal xref">Figure 2</a> shows an example.<a href="#section-3.2-7" class="pilcrow">¶</a></p>
+which all its devices synchronize. <a href="#fig-hierarchy" class="auto internal xref">Figure 2</a> shows an example.<a href="#section-3.2-9" class="pilcrow">¶</a></p>
 <span id="name-a-cove-with-three-collectio"></span><div id="fig-hierarchy">
 <figure id="figure-2">
-          <div class="alignLeft art-text artwork" id="section-3.2-8.1">
+          <div class="alignLeft art-text artwork" id="section-3.2-10.1">
 <pre>
 +--------------------------------------------------------+
 | Cove "household", home gateway example.org             |
@@ -1950,7 +1967,13 @@ and the MLS group name only the collection's writers and
 administrators, and its revisions, trees, and blobs are stored
 unencrypted. Revisions are signed rather than authenticated with a
 writer key (<a href="#signatures" class="auto internal xref">Section 4.8</a>), so that readers can verify who wrote
-them and detect tampering. Anyone can fetch a public collection, and
+them and detect tampering. Readers are not members of the MLS group,
+so administrators also sign each version of the access list, which
+names the version it replaces and the time until which readers may
+rely on it, and each revision names the version under which it was
+signed. A reader accepts revisions only from writers on a version
+that is still current, and treats an earlier version than one it has
+seen as a rollback. Anyone can fetch a public collection, and
 gateways can cache and relay it freely.<a href="#section-3.3-7.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
@@ -2057,13 +2080,17 @@ edit to a large file transfers only the chunks that changed.<a href="#section-3.
 </li>
           <li class="normal" id="section-3.4-4.8">
             <p id="section-3.4-4.8.1">Gateways reclaim storage without reading it. A collection's
-retention policy sets how long revisions are kept; gateways drop
-older revisions, keep the state that the remaining revisions record,
-and reclaim objects that none of them reaches.<a href="#section-3.4-4.8.1" class="pilcrow">¶</a></p>
+retention policy, recorded with its access list (<a href="#groups" class="auto internal xref">Section 4.2</a>), sets
+how long revisions are kept. Gateways drop the content of older
+revisions but keep their headers, so that devices can still check
+that a state descends from the heads they remember. They keep the
+state that the remaining revisions record, and reclaim objects that
+none of them reaches.<a href="#section-3.4-4.8.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-3.4-5">Trees are structured so that their shape depends only on the records
-they contain, not on the order of the changes that produced them. Two
+they contain and a secret of the collection (<a href="#objects" class="auto internal xref">Section 4.7</a>), not on the
+order of the changes that produced them. Two
 devices that reach the same state therefore produce the same trees,
 which keeps merges cheap and deduplication effective.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
 <p id="section-3.4-6">Records are encoded deterministically for the same reason: a record
@@ -2218,7 +2245,9 @@ both sides.<a href="#section-3.7-6" class="pilcrow">¶</a></p>
 version of its membership list that names the new home (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>).
 Gateways of members follow the new home as soon as they see that
 version, and devices verify it like any other version of the list, so
-the old home can neither block a move nor fake one.<a href="#section-3.8-1" class="pilcrow">¶</a></p>
+the old home can neither block a move nor fake one. If administrators
+disagree about a move, the one appointed earlier prevails
+(<a href="#hierarchy" class="auto internal xref">Section 3.2</a>).<a href="#section-3.8-1" class="pilcrow">¶</a></p>
 <p id="section-3.8-2">When the old home cooperates, the new home copies the cove's objects,
 fetching any it does not yet hold from the old home on demand. Each
 collection is handed over at an epoch boundary: the old home stops
@@ -2266,13 +2295,17 @@ order of Commits still comes from the home gateway.<a href="#section-3.9-2" clas
 with the sender: invitations to collections, data from users who share
 no collection with the account, and data arriving through a bridge.
 Such items are sealed with HPKE <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> to the account's ingest key
-and placed in the account's inbox. The ingest key is published
-alongside the account's identity key.<a href="#section-3.10-1" class="pilcrow">¶</a></p>
+and placed in the account's inbox. The ingest key is signed by the
+account's identity key (<a href="#identity" class="auto internal xref">Section 4.1</a>), so a gateway cannot substitute
+it.<a href="#section-3.10-1" class="pilcrow">¶</a></p>
 <p id="section-3.10-2">The private ingest key is kept in the account collection, so any of
 the account's devices can open the inbox. A device that opens an item
 files it into the appropriate collection and acknowledges it, after
 which the gateway deletes it. The ingest key is replaced whenever a
-device is removed from the account.<a href="#section-3.10-2" class="pilcrow">¶</a></p>
+device is removed from the account, and at regular intervals. Devices
+delete an earlier private ingest key from the account collection once
+the items sealed to it have been filed, so that a device compromised
+later opens fewer of the items a gateway may have kept.<a href="#section-3.10-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="bridges">
@@ -2287,8 +2320,11 @@ specify any particular bridge.<a href="#section-3.11-1" class="pilcrow">¶</a></
 gateway. The gateway performs any processing that requires plaintext,
 such as authenticating the sender or filtering unwanted content, seals
 the result to the recipient account's ingest key, places it in the
-inbox, and discards the plaintext. Ingress is the last point at which
-any server can process the content.<a href="#section-3.11-2" class="pilcrow">¶</a></p>
+inbox, and discards the plaintext. It authenticates the sealed item
+with a key that the account's devices share with it for this purpose,
+so that devices can tell an item their gateway accepted through a
+bridge from one that another sender sealed to resemble it. Ingress is
+the last point at which any server can process the content.<a href="#section-3.11-2" class="pilcrow">¶</a></p>
 <p id="section-3.11-3">Data sent to a recipient outside Encove leaves through a bridge in
 plaintext. Between Encove users, the sending device seals data itself,
 so no gateway sees it in plaintext.<a href="#section-3.11-3" class="pilcrow">¶</a></p>
@@ -2318,37 +2354,59 @@ collection binds to the account; in other collections, the account
 appears only as its virtual client. Private identity, device, and
 virtual client keys are held only by the account's devices, never by a
 gateway.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
-<p id="section-4.1-2">A device that wants to add another account to a collection fetches
+<p id="section-4.1-2">The private identity key is kept in the account collection, where
+every device of the account can use it. It is therefore replaced
+whenever a device is removed from the account: the remaining devices
+create a new identity key in the account collection's new epoch, which
+the removed device cannot read, and sign it with the key it replaces.
+An account's identity is thus a chain of keys, and a party that knows
+one of them follows the chain to the current one. A removed device
+still holds the earlier private key and can sign a successor of its
+own, but only as a second successor to a key whose successor is
+already published. Transparency logs accept one successor for each
+key, and anyone who has seen the real successor rejects another.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">A device that wants to add another account to a collection fetches
 that account's identity key and a KeyPackage for its virtual client
 through its own gateway. Either gateway on that path could substitute
 keys. Key transparency <span>[<a href="#I-D.ietf-keytrans-architecture" class="cite xref">I-D.ietf-keytrans-architecture</a>]</span> makes such
-substitution detectable.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
-<p id="section-4.1-3">Each gateway operates a transparency log for the identity keys and
+substitution detectable.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<p id="section-4.1-4">Each gateway operates a transparency log for the identity keys and
 device lists of its accounts, or delegates its operation, so that
-hosted providers can share one log. A log can also have third-party
-auditors that co-sign its tree heads. By default, devices:<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+hosted providers can share one log. A log names its witnesses:
+parties independent of its operator, each of which co-signs a tree
+head only if it is consistent with the tree heads it signed before.
+Clients and gateways can refuse a log whose witnesses they do not
+consider independent. By default, devices:<a href="#section-4.1-4" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-4.1-4.1">
-            <p id="section-4.1-4.1.1">verify an inclusion proof for every identity key and device list
-they fetch;<a href="#section-4.1-4.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-4.1-5.1">
+            <p id="section-4.1-5.1.1">accept a tree head only with the co-signatures of the log's
+witnesses, whether the log is their own gateway's or another's;<a href="#section-4.1-5.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.1-4.2">
-            <p id="section-4.1-4.2.1">monitor the log for changes to their own account's identity key and
-device list;<a href="#section-4.1-4.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.1-5.2">
+            <p id="section-4.1-5.2.1">verify an inclusion proof for every identity key and device list
+they fetch;<a href="#section-4.1-5.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.1-4.3">
-            <p id="section-4.1-4.3.1">check that each tree head they see is consistent with the ones they
-saw before; and<a href="#section-4.1-4.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.1-5.3">
+            <p id="section-4.1-5.3.1">monitor the log for changes to their own account's identity key and
+device list;<a href="#section-4.1-5.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.1-4.4">
-            <p id="section-4.1-4.4.1">exchange the tree heads they have seen with other members of the
-collections they share, inside the encrypted collection data.<a href="#section-4.1-4.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.1-5.4">
+            <p id="section-4.1-5.4.1">check that each tree head they see is consistent with the ones they
+saw before; and<a href="#section-4.1-5.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-5.5">
+            <p id="section-4.1-5.5.1">exchange the tree heads they have seen with other members of the
+collections they share, inside the encrypted collection data.<a href="#section-4.1-5.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.1-5">The last check means that a gateway showing different views of its log
-to different accounts is detected as soon as those accounts share a
-collection, without relying on auditors. Out-of-band comparison of key
-fingerprints remains available as a backstop.<a href="#section-4.1-5" class="pilcrow">¶</a></p>
+<p id="section-4.1-6">The last check lets accounts that share a collection detect a gateway
+that shows them different views of its log. It does not cover the
+first time an account is added: if a gateway substitutes a key then,
+the adding account shares the collection with the impostor, not with
+the account it meant to add, and their views are never compared.
+Witnesses cover that case, because a gateway can show two views only
+if a witness signs both. Out-of-band comparison of key fingerprints
+remains available as a backstop.<a href="#section-4.1-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="groups">
@@ -2368,26 +2426,42 @@ itself to the access list. Members and gateways accept a Commit only
 if every leaf belongs to an account on the access list, and every
 account on the access list is a member of the cove and the list meets
 the cove's policy (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>, <a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.2-1" class="pilcrow">¶</a></p>
-<p id="section-4.2-2">Removing an account from the access list removes its leaf and moves
+<p id="section-4.2-2">An entry in an access list, like an entry in a cove's membership list,
+names an account by its address together with its identity key at the
+time the entry was made. Members and gateways accept a leaf for that
+account, including one added by an external Commit, only if its
+credential is certified by that identity key or by a later key in the
+account's chain (<a href="#identity" class="auto internal xref">Section 4.1</a>). A gateway that presents another key
+for a member's address is therefore refused, not merely detected, and
+so is a provider that gives the address to someone else. Key
+transparency protects what remains: the first time an account is
+added.<a href="#section-4.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.2-3">When an account is removed from the cove, the next Commit in each of
+its collections removes it from the access list, whoever sends that
+Commit. The cove's membership list authorizes the removal, so the
+sender need not be an administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
+<p id="section-4.2-4">Removing an account from the access list removes its leaf and moves
 the group to a new epoch with fresh secrets. Devices joining or
 leaving an account do not change the membership of its collections
-(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-2" class="pilcrow">¶</a></p>
-<p id="section-4.2-3">The access list, together with the collection's update mode
-(<a href="#data-model" class="auto internal xref">Section 3.4</a>), history policy (<a href="#history" class="auto internal xref">Section 4.6</a>), and version
-(<a href="#agility" class="auto internal xref">Section 3.6</a>), is carried in an
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>).<a href="#section-4.2-4" class="pilcrow">¶</a></p>
+<p id="section-4.2-5">The access list, together with the collection's update mode and
+retention policy (<a href="#data-model" class="auto internal xref">Section 3.4</a>), history policy (<a href="#history" class="auto internal xref">Section 4.6</a>), and
+version (<a href="#agility" class="auto internal xref">Section 3.6</a>), is carried in an
 extension of the MLS group context, so all members agree on them, and
 changing them is a Commit like any other. Members and gateways accept such a Commit only from an
-administrator.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
-<p id="section-4.2-4">Commits are sent as PublicMessage, so gateways can validate them,
+administrator. The group context also carries the hash of a version of
+the cove's membership list (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>), which any Commit can
+advance.<a href="#section-4.2-5" class="pilcrow">¶</a></p>
+<p id="section-4.2-6">Commits are sent as PublicMessage, so gateways can validate them,
 choose the first valid Commit of each epoch, and enforce access to
 stored objects. This exposes each collection's access list to the
 gateways involved, but not which devices act for each account
-(<a href="#metadata" class="auto internal xref">Section 7</a>). <a href="#rationale-public" class="auto internal xref">Appendix A.3</a> explains this choice.<a href="#section-4.2-4" class="pilcrow">¶</a></p>
-<p id="section-4.2-5">Encove uses MLS for key agreement and membership only. Collection data
+(<a href="#metadata" class="auto internal xref">Section 7</a>). <a href="#rationale-public" class="auto internal xref">Appendix A.3</a> explains this choice.<a href="#section-4.2-6" class="pilcrow">¶</a></p>
+<p id="section-4.2-7">Encove uses MLS for key agreement and membership only. Collection data
 is not sent as MLS application messages, which would tie its
 readability to the epoch in which it was sent, while synchronized data
 must remain readable by future devices. It is stored as objects,
-encrypted under longer-lived keys derived from MLS (<a href="#history" class="auto internal xref">Section 4.6</a>).<a href="#section-4.2-5" class="pilcrow">¶</a></p>
+encrypted under longer-lived keys derived from MLS (<a href="#history" class="auto internal xref">Section 4.6</a>).<a href="#section-4.2-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="virtual-clients">
@@ -2432,9 +2506,10 @@ tracked the collection.<a href="#section-4.3-3.3.1" class="pilcrow">¶</a></p>
 only. Removing one takes more work: the remaining devices remove it
 from the account collection, update the virtual client's leaf in every
 collection the account belongs to (rejoining those whose state no
-remaining device holds), and replace the KeyPackages the account has
-published. Until those updates are complete, the removed device can
-still read new data in the collections not yet updated.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
+remaining device holds), and replace the account's identity key
+(<a href="#identity" class="auto internal xref">Section 4.1</a>) and the KeyPackages the account has published. Until
+those updates are complete, the removed device can still read new data
+in the collections not yet updated.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
 <p id="section-4.3-5">The account's gateway hosts the account collection, so it validates
 changes to an account's devices against its signed device list, just
 as home gateways validate changes to a collection's membership against
@@ -2448,43 +2523,54 @@ its access list.<a href="#section-4.3-5" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-4.4-1">An account recovers from losing its devices through recovery devices:
 entries in its signed device list whose keys are normally kept offline.
-Recovering means bringing one online. Because it is on the device list,
-it can rejoin the account collection with an external Commit, and the
-account collection holds the account's identity key and the keys and
-state of all its collections, so the account keeps its identity and
-its data. Account collections therefore use full history (<a href="#history" class="auto internal xref">Section 4.6</a>),
-so that a recovery device can read keys written after it was enrolled.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
-<p id="section-4.4-2">A recovery device can take several forms:<a href="#section-4.4-2" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-4.4-3">
-          <dt id="section-4.4-3.1">Recovery code:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.4-3.2">
-            <p id="section-4.4-3.2.1">A key derived from a high-entropy code that the user stores
+Whenever the account collection moves to a new epoch, the device that
+sends the Commit seals the new storage key to each recovery device
+with HPKE <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>, and the account's gateway keeps the result.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.4-2">Recovering means bringing a recovery device online. It opens the
+latest sealed storage key and, because account collections use full
+history (<a href="#history" class="auto internal xref">Section 4.6</a>), can then read the whole account collection,
+which holds the account's identity key and the keys and state of all
+its collections. Because it is on the device list, it then rejoins the
+account collection with an external Commit, so the account keeps its
+identity and its data.<a href="#section-4.4-2" class="pilcrow">¶</a></p>
+<p id="section-4.4-3">The key of a recovery device is therefore a long-term decryption key
+for the whole account: with the sealed storage keys, which the gateway
+holds, it opens everything the account can read, including data
+written after the recovery device was enrolled.<a href="#section-4.4-3" class="pilcrow">¶</a></p>
+<p id="section-4.4-4">A recovery device can take several forms:<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.4-5">
+          <dt id="section-4.4-5.1">Recovery code:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-5.2">
+            <p id="section-4.4-5.2.1">A key derived from a high-entropy code that the user stores
 offline, for example on paper or in a password manager. Clients
-should offer one when an account is created.<a href="#section-4.4-3.2.1" class="pilcrow">¶</a></p>
+should offer one when an account is created.<a href="#section-4.4-5.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-4.4-3.3">Social recovery:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.4-3.4">
-            <p id="section-4.4-3.4.1">A key split among contacts of the user, a threshold of whom must
-cooperate to reconstruct it.<a href="#section-4.4-3.4.1" class="pilcrow">¶</a></p>
+<dt id="section-4.4-5.3">Social recovery:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-5.4">
+            <p id="section-4.4-5.4.1">A key split among contacts of the user, a threshold of whom must
+cooperate to reconstruct it.<a href="#section-4.4-5.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-4.4-3.5">Organizational recovery:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.4-3.6">
-            <p id="section-4.4-3.6.1">A key held by a cove's organizational account (<a href="#access" class="auto internal xref">Section 3.3</a>). A cove's
+<dt id="section-4.4-5.5">Organizational recovery:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-5.6">
+            <p id="section-4.4-5.6.1">A key held by a cove's organizational account (<a href="#access" class="auto internal xref">Section 3.3</a>). A cove's
 policy can require it of every member account, and the cove's
 administrators then admit, and keep, only accounts whose device list
-includes it.<a href="#section-4.4-3.6.1" class="pilcrow">¶</a></p>
+includes it.<a href="#section-4.4-5.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-4.4-4">Clients present every recovery device to the user explicitly: who
+<p id="section-4.4-6">Clients present every recovery device to the user explicitly: who
 holds it, and that it can act as the account. A recovery device is
 enrolled only with the user's confirmation on an existing device, and
 a cove that requires organizational recovery says so before the user
-joins it. Since device lists are in the transparency log (<a href="#identity" class="auto internal xref">Section 4.1</a>),
+joins it. Organizational recovery lets the organization act as the
+account wherever the account is a member, including in other coves, so
+clients advise the user to join such a cove with an account used for
+it alone. Since device lists are in the transparency log (<a href="#identity" class="auto internal xref">Section 4.1</a>),
 a recovery device added without the user's knowledge is detected like
-any other new device.<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+any other new device.<a href="#section-4.4-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="slim">
@@ -2543,7 +2629,11 @@ shared archive or mailbox.<a href="#section-4.6-3.2.1" class="pilcrow">¶</a></p
             <p id="section-4.6-3.4.1">Storage keys of earlier epochs are not passed on, and the keys for
 records are wrapped under the storage key of the epoch in which they
 were written, so a new member can read only records written after it
-joined. This suits chat.<a href="#section-4.6-3.4.1" class="pilcrow">¶</a></p>
+joined. It still reads the trees of the current state, and so learns
+how many earlier records there are and the names under which they
+are stored. A record that changes after the member joined is written
+under the current storage key, along with any earlier state that its
+merge rules keep. This suits chat.<a href="#section-4.6-3.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -2580,17 +2670,25 @@ the hash of the plaintext, a keyed form of message-locked encryption
 object and is stored once; identical content in different collections
 produces unrelated objects. The deduplication secret is replaced when
 a member is removed, so a removed member cannot recognize content added
-later.<a href="#section-4.7-2" class="pilcrow">¶</a></p>
+later. Under history from joining (<a href="#history" class="auto internal xref">Section 4.6</a>), it is also replaced
+when a member is added, so that a new member cannot use it to test
+guesses about records written before it joined.<a href="#section-4.7-2" class="pilcrow">¶</a></p>
 <p id="section-4.7-3">Each object key encrypts exactly one plaintext. The authenticated
 encryption algorithm used for objects <span class="bcp14">MUST</span> be key-committing
 <span>[<a href="#KEYCOMMIT" class="cite xref">KEYCOMMIT</a>]</span>, so that a malicious member cannot construct one
 ciphertext that decrypts to different content under different keys.<a href="#section-4.7-3" class="pilcrow">¶</a></p>
 <p id="section-4.7-4">Objects are padded to a small set of sizes before encryption, so that
 their sizes reveal only a few bits of information about their content.<a href="#section-4.7-4" class="pilcrow">¶</a></p>
-<p id="section-4.7-5">Each object has a cleartext header with its type and the hashes of the
+<p id="section-4.7-5">Chunk boundaries and the shape of trees (<a href="#data-model" class="auto internal xref">Section 3.4</a>) are computed
+with a secret of the collection. Otherwise the sizes of a file's
+chunks would let a gateway recognize known content, and the shape of a
+tree would let it test guesses of record names. The functions that use
+the secret <span class="bcp14">MUST NOT</span> let it be recovered from the sizes and shapes that
+gateways observe <span>[<a href="#CHUNKING" class="cite xref">CHUNKING</a>]</span>.<a href="#section-4.7-5" class="pilcrow">¶</a></p>
+<p id="section-4.7-6">Each object has a cleartext header with its type and the hashes of the
 objects it references. Gateways use these headers to work out what to
 send and what to reclaim. They reveal the shape of the graph, but no
-names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-4.7-5" class="pilcrow">¶</a></p>
+names or keys (<a href="#metadata" class="auto internal xref">Section 7</a>, <a href="#rationale-revisions" class="auto internal xref">Appendix A.4</a>).<a href="#section-4.7-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="signatures">
@@ -2606,63 +2704,111 @@ exporter, so it changes with every epoch and is unknown to readers. A
 revision names the account that wrote it and carries a message
 authentication code under the writer key of the epoch it names.
 Devices accept a revision only if this code is valid.<a href="#section-4.8-1" class="pilcrow">¶</a></p>
-<p id="section-4.8-2">An administrator replaces the writer secret whenever an account that
-remains a member loses the writer role, and sends it to each writer
-encrypted to that writer's leaf in the same Commit; new writers receive
-the current writer secret the same way. Accounts that leave the
-collection, and devices removed from an account, lose access to the
-writer key through MLS, since they cannot derive later exporter
-secrets.<a href="#section-4.8-2" class="pilcrow">¶</a></p>
-<p id="section-4.8-3">Gateways cannot check these codes. Instead, once per epoch, a writer's
-virtual client signs a write authorization for the collection, which
-its gateway presents to the home gateway with the revisions the
-account writes in that epoch. The home gateway checks the
-authorization against the access list before storing revisions. This
+<p id="section-4.8-2">An administrator replaces the writer secret in every Commit that
+removes a writer from the collection or takes away its writer role,
+and sends the new one to each remaining writer encrypted to that
+writer's leaf in the same Commit; new writers receive the current
+writer secret the same way. A writer replaces it likewise in the
+Commit that updates its leaf after one of its devices was removed
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>). Accounts that leave the collection, and devices
+removed from an account, cannot derive later exporter secrets, so they
+lose the writer key through MLS; replacing the writer secret as well
+keeps them from passing it to a reader, who knows the exporter.<a href="#section-4.8-2" class="pilcrow">¶</a></p>
+<p id="section-4.8-3">An account that joins or rejoins as a writer with an external Commit
+(<a href="#groups" class="auto internal xref">Section 4.2</a>) cannot receive the writer secret in that Commit. The
+first writer or administrator to process it sends the secret,
+encrypted to the new leaf, in a Commit of its own. Until then the
+account can read but not write.<a href="#section-4.8-3" class="pilcrow">¶</a></p>
+<p id="section-4.8-4">Gateways cannot check these codes. Instead, once per epoch, a writer's
+virtual client signs a write authorization that names the collection,
+the epoch, and the account's gateway. That gateway presents it to the
+home gateway with the revisions the account writes in that epoch. The
+home gateway accepts the authorization from no other gateway, and
+checks it against the access list before storing revisions. This
 keeps non-writers from consuming storage, but devices do not rely on
-it: a reader cannot write, even with the help of a malicious gateway.<a href="#section-4.8-3" class="pilcrow">¶</a></p>
-<p id="section-4.8-4">Members therefore know that a revision was written by a writer of the
+it: a reader cannot write, even with the help of a malicious gateway.<a href="#section-4.8-4" class="pilcrow">¶</a></p>
+<p id="section-4.8-5">Members therefore know that a revision was written by a writer of the
 collection, and which account it names, but writers can attribute a
 revision to another writer, and a revision proves nothing to anyone
-outside the collection (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>). Schemas that need
-non-repudiation can additionally require a signature on each revision,
-as public collections do (<a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.8-4" class="pilcrow">¶</a></p>
+outside the collection (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>). The risk that
+writers impersonate each other grows with their number. Schemas that
+need attribution among many writers, or non-repudiation, can
+additionally require a signature on each revision, as public
+collections do (<a href="#access" class="auto internal xref">Section 3.3</a>).<a href="#section-4.8-5" class="pilcrow">¶</a></p>
+<p id="section-4.8-6">A write authorization does show anyone who holds it that the account
+was writing to the collection in that epoch, though not what it wrote.<a href="#section-4.8-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="epochs">
+<section id="section-4.9">
+        <h3 id="name-closing-epochs">
+<a href="#section-4.9" class="section-number selfRef">4.9. </a><a href="#name-closing-epochs" class="section-name selfRef">Closing Epochs</a>
+        </h3>
+<p id="section-4.9-1">The keys of an epoch stay with everyone who held them, including
+accounts and devices that have since been removed. Two rules keep
+those keys from being used once the epoch has ended:<a href="#section-4.9-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.9-2.1">
+            <p id="section-4.9-2.1.1">Every Commit names the heads that its sender has seen. A device
+accepts a revision that names an earlier epoch only if it is one of
+the heads named by the Commit that ended that epoch, or an ancestor
+of one. It rejects any other revision for that epoch, even though
+the revision's authentication code is valid.<a href="#section-4.9-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.9-2.2">
+            <p id="section-4.9-2.2.1">A device writes revisions only in the newest epoch it knows. Before
+it uploads revisions that it wrote while offline, it processes the
+Commits it missed and writes those revisions again in the current
+epoch. The home gateway accepts revisions only for the current
+epoch.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.9-3">A removed member, or a device removed from an account, therefore
+cannot add revisions to a collection by naming an epoch whose keys it
+still holds. A Commit whose sender had not seen every head costs a
+second write, by the author of each revision it missed or by another
+writer that had already received it, but loses no data.<a href="#section-4.9-3" class="pilcrow">¶</a></p>
+<p id="section-4.9-4">A gateway can still keep a writer in an earlier epoch, whose storage
+key a removed member holds, by withholding Commits from it. This lasts
+until the writer learns of a Commit from the gateway or from another
+device (<a href="#direct" class="auto internal xref">Section 3.9</a>).<a href="#section-4.9-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="pq">
-<section id="section-4.9">
+<section id="section-4.10">
         <h3 id="name-post-quantum-security">
-<a href="#section-4.9" class="section-number selfRef">4.9. </a><a href="#name-post-quantum-security" class="section-name selfRef">Post-Quantum Security</a>
+<a href="#section-4.10" class="section-number selfRef">4.10. </a><a href="#name-post-quantum-security" class="section-name selfRef">Post-Quantum Security</a>
         </h3>
-<p id="section-4.9-1">Encove protects both confidentiality and authentication against a
-future quantum computer from the start:<a href="#section-4.9-1" class="pilcrow">¶</a></p>
+<p id="section-4.10-1">Encove protects both confidentiality and authentication against a
+future quantum computer from the start:<a href="#section-4.10-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-4.9-2.1">
-            <p id="section-4.9-2.1.1">The transport uses a hybrid post-quantum key exchange.<a href="#section-4.9-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-4.10-2.1">
+            <p id="section-4.10-2.1.1">The transport uses a hybrid post-quantum key exchange.<a href="#section-4.10-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.9-2.2">
-            <p id="section-4.9-2.2.1">Collections use MLS cipher suites with a hybrid post-quantum key
+          <li class="normal" id="section-4.10-2.2">
+            <p id="section-4.10-2.2.1">Collections use MLS cipher suites with a hybrid post-quantum key
 encapsulation mechanism and post-quantum signatures
-<span>[<a href="#I-D.ietf-mls-pq-ciphersuites" class="cite xref">I-D.ietf-mls-pq-ciphersuites</a>]</span>.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
+<span>[<a href="#I-D.ietf-mls-pq-ciphersuites" class="cite xref">I-D.ietf-mls-pq-ciphersuites</a>]</span>.<a href="#section-4.10-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.9-2.3">
-            <p id="section-4.9-2.3.1">Sealed delivery uses HPKE with a hybrid post-quantum KEM.<a href="#section-4.9-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.10-2.3">
+            <p id="section-4.10-2.3.1">Sealed delivery uses HPKE with a hybrid post-quantum KEM.<a href="#section-4.10-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.9-2.4">
-            <p id="section-4.9-2.4.1">Every signature, in MLS and outside it, uses a post-quantum
-signature algorithm.<a href="#section-4.9-2.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.10-2.4">
+            <p id="section-4.10-2.4.1">Every signature, in MLS and outside it, uses a post-quantum
+signature algorithm.<a href="#section-4.10-2.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.9-2.5">
-            <p id="section-4.9-2.5.1">Symmetric keys and hashes are 256 bits.<a href="#section-4.9-2.5.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.10-2.5">
+            <p id="section-4.10-2.5.1">Symmetric keys and hashes are 256 bits.<a href="#section-4.10-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.9-3">Post-quantum keys and signatures are large, so Encove keeps them off
+<p id="section-4.10-3">Post-quantum keys and signatures are large, so Encove keeps them off
 the common path. Virtual clients and SlimMLS keep MLS groups and
 messages small (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>, <a href="#slim" class="auto internal xref">Section 4.5</a>), and revisions, the
 most frequent objects, are authenticated with symmetric keys, so a
 writer signs once per epoch rather than once per revision
 (<a href="#signatures" class="auto internal xref">Section 4.8</a>). Signatures remain on objects that change rarely:
 device lists, cove membership lists, directory entries, and log tree
-heads.<a href="#section-4.9-3" class="pilcrow">¶</a></p>
+heads.<a href="#section-4.10-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2733,7 +2879,10 @@ those devices receives a revision that descends from a withheld one,
 the gateway must supply the withheld revision or be detected.
 Devices that exchange revisions, directly or through another
 gateway, therefore detect a fork. This is fork consistency in the
-sense of <span>[<a href="#SUNDR" class="cite xref">SUNDR</a>]</span>.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
+sense of <span>[<a href="#SUNDR" class="cite xref">SUNDR</a>]</span>. Devices include the heads they remember in the
+snapshots they write to the account collection
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>), so that a device new to a collection starts
+from what the account's other devices have seen.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.15">Bounded metadata:</dt>
@@ -2852,8 +3001,8 @@ relevant quantum computer exists.<a href="#section-6.1-1.18.1" class="pilcrow">�
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Cove administrator</td>
-              <td class="text-left" rowspan="1" colspan="1">Admit accounts, including its own; set cove policy; join collections open to the cove</td>
-              <td class="text-left" rowspan="1" colspan="1">Read or grant access to other collections it is not a member of</td>
+              <td class="text-left" rowspan="1" colspan="1">Admit accounts, including its own; set cove policy, including a required organizational account or organizational recovery that it controls (<a href="#access" class="auto internal xref">Section 3.3</a>, <a href="#recovery" class="auto internal xref">Section 4.4</a>); join collections open to the cove</td>
+              <td class="text-left" rowspan="1" colspan="1">Gain access to a collection unseen: the organizational account appears on access lists, and organizational recovery on each member's device list</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Malicious member</td>
@@ -2973,8 +3122,8 @@ the plaintext after sealing it. Users cannot verify this.<a href="#section-6.3-2
 constructions remain secure if either of their components is.<a href="#section-6.3-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.3-2.4">
-            <p id="section-6.3-2.4.1">Users or their devices verify identity keys, either through key
-transparency or out of band.<a href="#section-6.3-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-6.3-2.4.1">Users or their devices verify the identity key of an account when
+they first add it, either through key transparency or out of band.<a href="#section-6.3-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -3122,7 +3271,9 @@ records and transferring its ciphertext.<a href="#section-8-1.12.1" class="pilcr
 <dt id="section-8-1.13">Self-hosting:</dt>
         <dd style="margin-left: 1.5em" id="section-8-1.14">
           <p id="section-8-1.14.1">Running a gateway requires a domain, a WebPKI certificate for it,
-and DNS records for discovery, comparable to running a web server.<a href="#section-8-1.14.1" class="pilcrow">¶</a></p>
+and DNS records for discovery, comparable to running a web server,
+and a transparency log with witnesses, whose operation can be
+delegated (<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#section-8-1.14.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -3151,7 +3302,9 @@ operate it on few, hardened devices.<a href="#section-9-4" class="pilcrow">¶</a
 part of its group state, and depend on full members to keep them up to
 date <span>[<a href="#I-D.ietf-mls-partial" class="cite xref">I-D.ietf-mls-partial</a>]</span>.<a href="#section-9-5" class="pilcrow">¶</a></p>
 <p id="section-9-6">Each recovery device can act as the account (<a href="#recovery" class="auto internal xref">Section 4.4</a>), so an
-account is only as safe as the weakest of its recovery devices. An
+account is only as safe as the weakest of its recovery devices. Since
+the gateway holds the sealed storage keys, only the entropy of a
+recovery code protects the account from its gateway. An
 account that loses all its devices and has no recovery device loses
 its identity key and all data that only it could read.<a href="#section-9-6" class="pilcrow">¶</a></p>
 <p id="section-9-7">A gateway can prevent post-compromise recovery for a collection by
@@ -3176,7 +3329,8 @@ twice within one collection. Collections where this matters can
 disable deduplication at the cost of storage.<a href="#section-9-11" class="pilcrow">¶</a></p>
 <p id="section-9-12">A removed member that colludes with a gateway can tell which of the
 objects it knew are still referenced, and therefore which records
-changed after its removal, but not how they changed.<a href="#section-9-12" class="pilcrow">¶</a></p>
+changed after its removal, but not how they changed. It also still
+knows the secret that shapes chunks and trees (<a href="#objects" class="auto internal xref">Section 4.7</a>).<a href="#section-9-12" class="pilcrow">¶</a></p>
 <p id="section-9-13">Content written by other members, and content arriving through
 bridges, is untrusted input to the parsers on every device.<a href="#section-9-13" class="pilcrow">¶</a></p>
 </section>
@@ -3249,6 +3403,10 @@ devices out of contact with remote gateways.<a href="#section-10-4" class="pilcr
 <a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
+<dt id="CHUNKING">[CHUNKING]</dt>
+        <dd>
+<span class="refAuthor">Alexeev, B.</span>, <span class="refAuthor">Percival, C.</span>, and <span class="refAuthor">Y. X Zhang</span>, <span class="refTitle">"Chunking Attacks on File Backup Services using Content-Defined Chunking"</span>, <span class="refContent">Cryptology ePrint Archive, Paper 2025/532</span>, <time datetime="2025" class="refDate">2025</time>, <span>&lt;<a href="https://eprint.iacr.org/2025/532">https://eprint.iacr.org/2025/532</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="ENCOVE-PROTOCOL">[ENCOVE-PROTOCOL]</dt>
         <dd>
 <span class="refAuthor">Ochtman, D.</span>, <span class="refTitle">"The Encove Protocol"</span>, <span class="refContent">Work in Progress</span>, <time datetime="2026" class="refDate">2026</time>. </dd>
@@ -3540,7 +3698,7 @@ relying on federated always-online gateways.<a href="#appendix-B-1.8.1" class="p
           <p id="appendix-B-1.10.1">Signal introduced post-quantum key agreement in phases, first for
 session setup and later for the ratchet <span>[<a href="#SPQR" class="cite xref">SPQR</a>]</span>, while keeping
 authentication traditional. Encove adopts post-quantum
-authentication from the start (<a href="#pq" class="auto internal xref">Section 4.9</a>), and shares Signal's
+authentication from the start (<a href="#pq" class="auto internal xref">Section 4.10</a>), and shares Signal's
 preference for deniability (<a href="#rationale-deniability" class="auto internal xref">Appendix A.5</a>).<a href="#appendix-B-1.10.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
@@ -3578,11 +3736,14 @@ size of other collections; public collections are unaffected.<a href="#appendix-
 <p id="appendix-C-1.2.3">How partial members combine with virtual clients and SlimMLS has not
 been analyzed. Neither have the following mechanisms specific to
 Encove: writer keys derived from a writer secret and the MLS
-exporter (<a href="#signatures" class="auto internal xref">Section 4.8</a>); the handover of a virtual client's state
-through snapshots (<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>); the cove's signed membership
-list, including moves that fork epochs (<a href="#hierarchy" class="auto internal xref">Section 3.2</a>,
-<a href="#migration" class="auto internal xref">Section 3.8</a>); and the exchange of transparency log tree heads
-within collections (<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#appendix-C-1.2.3" class="pilcrow">¶</a></p>
+exporter (<a href="#signatures" class="auto internal xref">Section 4.8</a>); the closing of epochs by naming heads in
+Commits (<a href="#epochs" class="auto internal xref">Section 4.9</a>); the chain of identity keys (<a href="#identity" class="auto internal xref">Section 4.1</a>); the
+handover of a virtual client's state through snapshots
+(<a href="#virtual-clients" class="auto internal xref">Section 4.3</a>); storage keys sealed to recovery devices
+(<a href="#recovery" class="auto internal xref">Section 4.4</a>); the cove's signed membership list, including the
+precedence of administrators and moves that fork epochs
+(<a href="#hierarchy" class="auto internal xref">Section 3.2</a>, <a href="#migration" class="auto internal xref">Section 3.8</a>); and the exchange of transparency log
+tree heads within collections (<a href="#identity" class="auto internal xref">Section 4.1</a>).<a href="#appendix-C-1.2.3" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
