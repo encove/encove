@@ -788,8 +788,14 @@ substitution detectable.
 
 Each gateway operates a transparency log for the identity keys and
 device lists of its accounts, or delegates its operation, so that
-hosted providers can share one log. A log can also have third-party
-auditors that co-sign its tree heads. By default, devices:
+hosted providers can share one log. A log names its witnesses:
+parties independent of its operator, each of which co-signs a tree
+head only if it is consistent with the tree heads it signed before.
+Clients and gateways can refuse a log whose witnesses they do not
+consider independent. By default, devices:
+
+* accept a tree head only with the co-signatures of the log's
+  witnesses, whether the log is their own gateway's or another's;
 
 * verify an inclusion proof for every identity key and device list
   they fetch;
@@ -803,10 +809,14 @@ auditors that co-sign its tree heads. By default, devices:
 * exchange the tree heads they have seen with other members of the
   collections they share, inside the encrypted collection data.
 
-The last check means that a gateway showing different views of its log
-to different accounts is detected as soon as those accounts share a
-collection, without relying on auditors. Out-of-band comparison of key
-fingerprints remains available as a backstop.
+The last check lets accounts that share a collection detect a gateway
+that shows them different views of its log. It does not cover the
+first time an account is added: if a gateway substitutes a key then,
+the adding account shares the collection with the impostor, not with
+the account it meant to add, and their views are never compared.
+Witnesses cover that case, because a gateway can show two views only
+if a witness signs both. Out-of-band comparison of key fingerprints
+remains available as a backstop.
 
 ## Group Key Agreement {#groups}
 
@@ -1385,7 +1395,9 @@ Account migration:
 
 Self-hosting:
 : Running a gateway requires a domain, a WebPKI certificate for it,
-  and DNS records for discovery, comparable to running a web server.
+  and DNS records for discovery, comparable to running a web server,
+  and a transparency log with witnesses, whose operation can be
+  delegated ({{identity}}).
 
 
 # Security Considerations {#security-considerations}
